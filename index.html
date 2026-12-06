@@ -1056,6 +1056,12 @@ math mtext, .equation-line mtext, .equation-inline mtext { font-family: var(--te
 .bank-settings details[open] {flex-basis:100%}
 .bank-settings details>summary {min-height:44px}
 #bank-question-settings .plan-tools {margin:.35rem 0 .7rem}
+#bank-formula-tools {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:.45rem .8rem;margin:.35rem 0 .7rem}
+#bank-formula-tools label {display:grid;gap:.2rem;font-weight:650;color:#314f57}
+#bank-formula-tools :is(select,input) {width:100%;min-width:0;min-height:44px;border:1px solid #90a9a6;border-radius:.4rem;background:white;color:#17323b;padding:.35rem .55rem;font:inherit;font-weight:400}
+#bank-search-status {margin:0 0 .4rem;font-size:.88rem;color:#486169}
+#bank-formula-tools[hidden] {display:none}
+@media (max-width:450px) {#bank-formula-tools {grid-template-columns:minmax(0,1fr)}}
 #bank-view .bank-scope-line {margin-top:.85rem;color:#4b656c;font-size:.89rem}
 #bank-status {font-size:.88rem;color:#52676d}
 #bank-title {margin:.7rem 0 .35rem;font-size:1.15rem}
@@ -2288,7 +2294,13 @@ math mtext, .equation-line mtext, .equation-inline mtext { font-family: var(--te
     <label>起始章節<select name="start" required></select></label>
     <label>結束章節（選填）<select name="end"></select></label>
   </div><button class="chip-btn" type="submit">開始範圍練習</button></form><p role="status" id="bank-range-message"></p></details>
-<details id="bank-question-settings" class="study-disclosure"><summary>出題設定</summary><div class="plan-tools"><label><span id="bank-card-label">公式</span><select id="bank-card"></select></label><label>難度<select id="bank-difficulty"><option value="basic">基礎・有提示</option><option value="normal" selected>標準・獨立解題</option><option value="hard">挑戰・反推與比較</option></select></label><label>題型<select id="bank-mode"></select></label></div></details></div>
+<details id="bank-question-settings" class="study-disclosure"><summary>出題設定</summary>
+<div id="bank-formula-tools">
+  <label for="bank-category">公式分類<select id="bank-category"></select></label>
+  <label for="bank-search">搜尋公式<input type="search" id="bank-search" placeholder="輸入公式名稱或算式" autocomplete="off"></label>
+</div>
+<p id="bank-search-status" role="status" hidden></p>
+<div class="plan-tools"><label><span id="bank-card-label">公式</span><select id="bank-card"></select></label><label>難度<select id="bank-difficulty"><option value="basic">基礎・有提示</option><option value="normal" selected>標準・獨立解題</option><option value="hard">挑戰・反推與比較</option></select></label><label>題型<select id="bank-mode"></select></label></div></details></div>
 <p class="bank-scope-line">練習範圍 · <span id="bank-scope"></span> <button type="button" class="chip-btn" id="bank-clear" hidden>改練本科全部公式</button></p>
 <p id="bank-status" role="status"></p><h3 id="bank-title"></h3><p id="bank-question" tabindex="-1"></p><form id="bank-form"><div id="bank-inputs"></div><button class="chip-btn" id="bank-check">核對答案</button> <button class="chip-btn" id="bank-next" type="button">下一題 →</button></form><div id="bank-feedback" class="road-check" role="status" hidden></div></section></section>
 <section id="planner-view" hidden aria-labelledby="planner-title">
@@ -16327,7 +16339,61 @@ const questionBank=(()=>{
    for(let i=out.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[out[i],out[j]]=[out[j],out[i]]}
    return out;
  }
- function ids(){return scope?.ids || DB[curSub].items.map((_,i)=>i)}
+ const category = el('category');
+ const search = el('search');
+ const card = el('card');
+ let rangeIds = [];
+ let pool = [];
+ function categoryName(name) { return name.replace(/^\d+\.\s*/, ''); }
+
+ function updateCardOptions(selected) {
+   const items = DB[curSub].items;
+   const terms = search.value.trim().split(/\s+/).filter(Boolean).map(searchable);
+   const matches = !terms.length ? pool : pool.filter(id => {
+     const item = items[id];
+     const entry = planner.entry(curSub + '-' + id);
+     const text = searchable([item.title, item.cat, item.formula, ...item.readingKeys, ...entry.aliases, ...entry.formulaKeys].join(' '));
+     return terms.every(term => text.includes(term));
+   });
+   const options = [];
+   if (scope && !category.value) options.push(new Option('所選課節自測', 'lesson'));
+   if (pool.length) {
+     const mixed = category.value ? '混合本分類公式' : scope ? '混合關聯公式' : '混合公式';
+     options.push(new Option(mixed, ''));
+   }
+   // Typing narrows the picker while the current question and score stay in place.
+   if (selected !== '' && selected !== 'lesson' && !matches.includes(Number(selected))) {
+     options.push(new Option('目前練習 · ' + items[Number(selected)].title, selected));
+   }
+   const groups = new Map();
+   for (const id of matches) {
+     const item = items[id];
+     if (!groups.has(item.cat)) {
+       const group = document.createElement('optgroup');
+       group.label = categoryName(item.cat);
+       groups.set(item.cat, group);
+     }
+     groups.get(item.cat).append(new Option(item.title, id));
+   }
+   for (const name of DB[curSub].cats) {
+     if (groups.has(name)) options.push(groups.get(name));
+   }
+   card.replaceChildren(...options);
+   card.value = selected;
+   const status = el('search-status');
+   status.hidden = !terms.length;
+   status.textContent = !terms.length ? '' : matches.length ? '找到 ' + matches.length + ' 個公式' : '找不到符合的公式，請更換關鍵字或分類。';
+ }
+ function chooseCategory(selected) {
+   pool = rangeIds.filter(id => !category.value || DB[curSub].items[id].cat === category.value);
+   updateCardOptions(selected);
+   const context = [scope?.label || subjectTitles[curSub]];
+   if (category.value) context.push(categoryName(category.value));
+   el('scope').textContent = context.join(' · ');
+   setModes();
+ }
+ category.addEventListener('change', () => chooseCategory(''));
+ search.addEventListener('input', () => updateCardOptions(card.value));
  function modes(id){
    const core=['solve','change','inverse'];
    if(difficulty.value==='basic' && practiceTemplates.some(t=>t.sub===curSub && t.card===id))core.push('numeric');
@@ -16336,25 +16402,20 @@ const questionBank=(()=>{
  function configure(id=''){
    subject=curSub;
    document.dispatchEvent(new Event("bank-subject"));
-   const cards=ids().map(i=>new Option(DB[curSub].items[i].title,i));
-   el('card-label').textContent=scope?'練習內容':'公式';
-   if (scope) {
-     const options=[new Option('所選課節自測','lesson')];
-     if (cards.length) {
-       const group=document.createElement('optgroup');
-       group.label='關聯公式變化題';
-       group.append(new Option('混合關聯公式',''),...cards);
-       options.push(group);
-     }
-     el('card').replaceChildren(...options);
-     el('card').value=id===''?'lesson':String(id);
-   } else {
-     el('card').replaceChildren(new Option('混合公式',''),...cards);
-     el('card').value=String(id);
+   rangeIds = scope?.ids || DB[curSub].items.map((_,index) => index);
+   const counts = new Map();
+   for (const index of rangeIds) {
+     const name = DB[curSub].items[index].cat;
+     counts.set(name, (counts.get(name) || 0) + 1);
    }
-   el('scope').textContent=scope?.label||subjectTitles[curSub];
-   el('clear').hidden=!scope;
-   setModes();
+   const categories = DB[curSub].cats.filter(name => counts.has(name));
+   category.replaceChildren(new Option('全部分類', ''), ...categories.map(name =>
+     new Option(categoryName(name) + '（' + counts.get(name) + '）', name)));
+   search.value = '';
+   el('formula-tools').hidden = !rangeIds.length;
+   el('card-label').textContent = scope ? '練習內容' : '公式';
+   el('clear').hidden = !scope;
+   chooseCategory(scope && id === '' ? 'lesson' : String(id));
  }
  function setModes(){
    const selected=el('card').value;
@@ -16368,7 +16429,7 @@ const questionBank=(()=>{
      reset();
      return;
    }
-   const list=selected===''?[...new Set(ids().flatMap(modes))]:modes(+selected);
+   const list=selected===''?[...new Set(pool.flatMap(modes))]:modes(+selected);
    el('mode').replaceChildren(new Option('混合題型',''),...list.map(k=>new Option(labels[k],k)));
    reset();
  }
@@ -16408,7 +16469,7 @@ const questionBank=(()=>{
  function next(){
    if (el('card').value==='lesson') { nextLesson(); return; }
    const selected=el('card').value, kind=el('mode').value, group=DB[curSub].items;
-   if(!deck.length)deck=shuffle((selected===''?ids():[+selected]).flatMap(id=>modes(id).filter(k=>!kind||kind===k).map(k=>[id,k])));
+   if(!deck.length)deck=shuffle((selected===''?pool:[+selected]).flatMap(id=>modes(id).filter(k=>!kind||kind===k).map(k=>[id,k])));
    const [id,k]=deck.pop(), item=group[id];
    task={id,k,graded:false};
    el('title').textContent=labels[k];
