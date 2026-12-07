@@ -1484,14 +1484,12 @@ html:not(.interactive-ready) #problem-workshop:not(:target),html:not(.interactiv
 </style>
 
 <style id="contextual-study-help">
-.entry-caption {display:none;color:#435d65;font-size:.82em;line-height:1.45;font-weight:400}
+.entry-caption {display:block;color:#435d65;font-size:.82em;line-height:1.45;font-weight:400}
 #more-study-links a[data-study-view],
-body:has(#textbook-view:not([hidden]) > #tb-shelf:not([hidden])) #study-switch a[data-study-view] {
+#study-switch a[data-study-view] {
   display:flex;flex-direction:column;justify-content:center;align-items:center;gap:.15rem;
   min-width:0;white-space:normal;text-align:center
 }
-#more-study-links .entry-caption,
-body:has(#textbook-view:not([hidden]) > #tb-shelf:not([hidden])) #study-switch .entry-caption {display:block}
 .usage-guide {max-width:65ch;margin:.5rem 0 .85rem;padding:0 .8rem;border-inline-start:3px solid #608c85;background:#f2f7f5;color:#233d3b;border-radius:0 .35rem .35rem 0}
 .usage-guide > summary {min-height:44px;align-content:center;box-sizing:border-box;padding:.55rem 0;cursor:pointer;font-weight:650;line-height:1.5}
 .usage-guide > summary:focus-visible,.lesson-jumps button:focus-visible {outline:2px solid #216356;outline-offset:2px}
@@ -1503,8 +1501,8 @@ body:has(#textbook-view:not([hidden]) > #tb-shelf:not([hidden])) #study-switch .
 .lesson-jumps button,#tool-practice #tp-hint {min-height:44px;padding:.4em .75em;border:1px solid #52796f;border-radius:.45rem;background:#fff;color:#20594d;font:inherit;cursor:pointer}
 .tb-paper h2[tabindex="-1"] {scroll-margin-top:1rem}
 @media(max-width:560px){
-  body:has(#textbook-view:not([hidden]) > #tb-shelf:not([hidden])) #study-switch {grid-template-columns:repeat(2,minmax(0,1fr));gap:.2rem .4rem;padding-block:.25rem}
-  body:has(#textbook-view:not([hidden]) > #tb-shelf:not([hidden])) #study-switch a[data-study-view] {align-items:flex-start;padding:.35rem .65rem;text-align:start}
+  #learning-app #study-switch {grid-template-columns:repeat(2,minmax(0,1fr));gap:.2rem .4rem;padding-block:.25rem}
+  #study-switch a[data-study-view] {align-items:flex-start;padding:.35rem .65rem;text-align:start}
 }
 </style>
 </head>
