@@ -1025,11 +1025,14 @@ math mtext, .equation-line mtext, .equation-inline mtext { font-family: var(--te
 #catalog-view {min-width:0}
 .catalog-controls {padding:clamp(1rem,2.4vw,1.65rem);border:1px solid #d2dfdf;border-radius:1rem;background:#eff5f3}
 .catalog-search h1 {margin:0 0 .8rem;font-size:clamp(1.5rem,3vw,2.05rem);font-weight:750;line-height:1.3;color:#153935}
-.search-input {position:relative}
+#catalog-search-form {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:stretch;gap:.45rem}
+#catalog-search-form .chip-btn {margin:0;padding:.4rem .8rem;min-height:48px;color:#20483f}
+#catalog-search-form .search-input {position:relative;min-width:0}
+.catalog-preview-help {margin:.5rem 0 0;font-size:.9rem}
 .search-input::before,.search-input::after {content:"";position:absolute;pointer-events:none;color:#526f70}
 .search-input::before {width:.8rem;height:.8rem;border:2px solid;border-radius:50%;left:.95rem;top:calc(50% - .52rem);box-sizing:border-box}
 .search-input::after {width:.48rem;height:2px;background:currentColor;transform:rotate(45deg);left:1.54rem;top:calc(50% + .28rem)}
-#catalog-view #query {width:100%;min-height:48px;border:1px solid #90a9a6;border-radius:.65rem;background:white;color:#172f38;font:inherit;font-size:1rem;padding:.55rem .9rem .55rem 2.55rem}
+#catalog-view #query {width:100%;min-height:48px;border:1px solid #90a9a6;border-radius:.65rem;background:white;color:#172f38;font:inherit;font-size:max(16px,1rem);padding:.55rem .9rem .55rem 2.55rem}
 .study-disclosure > summary {cursor:pointer;color:#254e4c;font-weight:700;line-height:1.5;padding:.6rem 0;min-height:44px}
 .study-disclosure > summary::marker {font-size:.8em;color:#4d7573}
 #catalog-filters {margin-top:.32rem}
@@ -2902,9 +2905,14 @@ button.further-reading-link:is(:hover, :focus-visible),
   <div class="grade-picker"><label for="route-grade">按年級找章節</label><select id="route-grade"><option value="">全部年級</option><option>國一</option><option>國二</option><option>國三</option><option>高一</option><option>高二</option><option>高三</option></select><span id="grade-count" role="status"></span><p>年級是建議自學程度。國一可從生活應用先修理化，高三也含選修與延伸。選擇年級後，列表保留原路線的編號與銜接。</p></div><div id="trail-host"></div><details id="path-topics"><summary>依主題探索與小測</summary><div class="road-layout"><nav id="road-graph" aria-label="學習順序樹狀圖"></nav><section id="road-lesson" aria-label="所選節點的學習內容"></section></div></details>
 </section>
 <div id="catalog-view"><h2 class="native-only hub-catalog-heading">公式與概念</h2><nav class="native-only native-shortcuts" aria-label="目錄工具"><a class="chip-btn" href="#study-glossary">查名詞定義</a><a class="chip-btn" href="#reader-planner">依單元查複習順序</a></nav>
-    <div class="catalog-controls study-interactive">
-<div class="catalog-search"><h1><label for="query">查公式與概念</label></h1><div class="search-input"><input type="search" id="query" aria-describedby="query-help" placeholder="輸入名稱、算式或關鍵字，例如 F=ma" autocomplete="off"></div></div><details class="usage-guide"><summary>只記得關鍵字，怎麼找公式？</summary><div class="usage-body"><p id="query-help">可以輸入「速率」或「密度」。從結果打開一張卡，先看「使用前確認」；想知道公式怎麼來，再點「看公式推導」。</p><p>結果太多時，展開「篩選與索引」，用學習階段或卡片類型縮小範圍。</p></div></details>
-      <details id="catalog-filters" class="study-disclosure">
+    <div class="catalog-controls">
+<div class="catalog-search"><h1><label for="query">查公式與概念</label></h1><form id="catalog-search-form" role="search" aria-label="查公式與概念" action="https://soopuwwzh82936.github.io/formula-study/#catalog-view" method="get" target="_blank" rel="noopener">
+  <div class="search-input"><input type="search" id="query" name="q" aria-describedby="query-help" placeholder="名稱或算式，例如 F=ma" inputmode="search" enterkeyhint="search" autocomplete="off" autocapitalize="none" spellcheck="false"></div>
+  <button class="chip-btn" type="submit"><span class="study-interactive">搜尋</span><span class="native-only">到公開版搜尋</span></button>
+</form>
+<p class="native-only catalog-preview-help">在檔案預覽輸入關鍵字，可連網送到公開版，在支援 JavaScript 的瀏覽器查看結果。離線閱讀可用瀏覽器的「在頁面中尋找」。</p>
+</div><details class="usage-guide study-interactive"><summary>只記得關鍵字，怎麼找公式？</summary><div class="usage-body"><p id="query-help">可以輸入「速率」或「密度」。從結果打開一張卡，先看「使用前確認」；想知道公式怎麼來，再點「看公式推導」。</p><p>結果太多時，展開「篩選與索引」，用學習階段或卡片類型縮小範圍。</p></div></details>
+      <details id="catalog-filters" class="study-disclosure study-interactive">
         <summary>篩選與索引<span id="filter-state"></span></summary>
         <div class="catalog-options">
           <div class="filter-fields"><span class="catalog-field"><label for="level-filter">學習階段</label>
@@ -11423,6 +11431,7 @@ function followStudyLink(e){
     try {history.pushState(null,'',b.hash);} catch {location.hash=b.hash;}
   }
   window.scrollTo(0,0);
+  if(b.dataset.studyView==='catalog') document.getElementById('query').focus();
 }
 document.getElementById('study-switch').addEventListener('click',followStudyLink);
 document.getElementById('road-graph').addEventListener('click',e=>{
@@ -11895,9 +11904,7 @@ interactiveApp.addEventListener('click',event=>{
   }
 });
 interactiveApp.addEventListener('input',event=>{
-  const el=event.target;
-  if(el.id==='query') renderCatalog();
-  else if(el.dataset.simulation) drawSim(el.dataset.simulation);
+  if(event.target.dataset.simulation) drawSim(event.target.dataset.simulation);
 });
 interactiveApp.addEventListener('change',event=>{
   if(event.target.id==='catalog-scope' && event.target.value==='all'){curCat='全部';renderCats()}
@@ -16669,7 +16676,7 @@ var courseConcordance = (() => {
       add(sub,card.querySelector('h3').textContent,[text,collectText(item),collectText(appliedProblems[sub][id])].join('。'),'#lesson-'+key);
     }
     for (const [key,section] of textbookCatalog.sections) {
-      add(key.split(':').at(-2),section.title,[section.goal,section.question,section.example,section.reviewGoal,section.extraExample,collectText(section.followUp)].filter(Boolean).join('。'),'');
+      add(key.split(':').slice(-2)[0],section.title,[section.goal,section.question,section.example,section.reviewGoal,section.extraExample,collectText(section.followUp)].filter(Boolean).join('。'),'');
     }
     for (const article of document.querySelectorAll('#definitions-index article.definition')) {
       add(article.dataset.sub,article.querySelector('.def-name').textContent,article.querySelector('.def-meaning').textContent,'#'+article.id);
@@ -16712,7 +16719,7 @@ var courseConcordance = (() => {
     if (passages.length) {
       markup.push('<h3>教材出處</h3>');
       for (const d of passages.slice(0,limit)) {
-        const segments = d.detail.split(/(?<=[。！？；])|(?<=\.)\s/).filter(Boolean);
+        const segments = d.detail.replace(/([。！？；])|(\.)\s/g,'$1$2\n').split('\n').filter(Boolean);
         const sentence = segments.find(s=>fold(s).includes(term))||segments[0]||d.title;
         const start = Math.max(0,sentence.normalize('NFKC').toLowerCase().replace(/坐標/g,'座標').indexOf(term)-36);
         const short = (start?'…':'')+sentence.slice(start,start+180)+(start+180<sentence.length?'…':'');
@@ -17324,7 +17331,7 @@ const courseBook=(()=>{
     const material=lessonMaterial(source);
     const visual=material.querySelector('.formula-visual');
     const compare=source.querySelector('.concept-connection') || material.querySelector('.concept-connection');
-    const prev=all[index-1],next=all[index+1],last=chapter.sections.at(-1)===lesson;
+    const prev=all[index-1],next=all[index+1],last=chapter.sections[chapter.sections.length-1]===lesson;
     const firstPage=part===1?'<section class="tb-chapter-question"><small>章首問題</small><strong>'+escapeText(chapter.question)+'</strong><p>'+escapeText(chapter.opener)+'</p></section>':'';
     const end=last?'<section class="tb-chapter-end"><h2>章末回顧</h2><p>'+escapeText(chapter.question)+'</p><details class="tb-reveal"><summary>看本章解答</summary><p>'+escapeText(chapter.review)+'</p></details></section>':'';
     const nextText=next?(next.chapter===chapter?'下一節 · ':'下一章 · ')+next.title:'';
@@ -17433,6 +17440,40 @@ document.querySelector('#study-switch [data-study-view="route"]').setAttribute('
 document.querySelector('#study-switch [data-study-view="planner"]').setAttribute('aria-controls','planner-view');
 guideToggle.setAttribute('aria-controls','guide-panel');
 
+const searchForm = document.getElementById('catalog-search-form');
+const searchField = searchForm.elements.namedItem('q');
+let composingQuery = false;
+let searchFrame = 0;
+function queueTypedSearch() {
+  if (searchFrame || composingQuery) return;
+  searchFrame = requestAnimationFrame(() => {
+    searchFrame = 0;
+    if (!composingQuery && studyView === 'catalog') renderCatalog();
+  });
+}
+searchField.addEventListener('compositionstart', () => { composingQuery = true; });
+searchField.addEventListener('compositionend', () => {
+  composingQuery = false;
+  queueTypedSearch();
+});
+searchField.addEventListener('input', event => {
+  if (!event.isComposing) queueTypedSearch();
+});
+searchForm.addEventListener('submit', event => {
+  event.preventDefault();
+  if (composingQuery) return;
+  cancelAnimationFrame(searchFrame);
+  searchFrame = 0;
+  renderCatalog();
+  if (window.matchMedia('(pointer: coarse)').matches) searchField.blur();
+});
+if (!savedLookup && location.hash === '#catalog-view') {
+  const initialQuery = new URLSearchParams(location.search).get('q');
+  if (initialQuery !== null) {
+    searchField.value = initialQuery;
+    catalogNeedsSubjectUpdate = true;
+  }
+}
 document.documentElement.classList.add('interactive-ready');
 setGuideOpen(!guidePanel.hidden);
 interactiveApp.addEventListener('click', event => {
