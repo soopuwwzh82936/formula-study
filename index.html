@@ -1595,6 +1595,43 @@ button.further-reading-link:is(:hover, :focus-visible),
   }
   html:not([lang="zh-Hant-TW"]):not([lang="zh-Hans"]) #study-switch [data-study-view] { overflow-wrap:anywhere; }
 </style>
+<style id="study-comparison-styles">
+  .study-comparison-settings { margin-top:.7rem; padding-top:.6rem; border-top:1px solid #d5e0dd; }
+  .study-comparison-toggle { display:flex; align-items:center; gap:.4rem; min-height:44px; cursor:pointer; }
+  .study-comparison-toggle input { inline-size:1.15rem; block-size:1.15rem; }
+  #study-comparison-pair:not([hidden]) { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.45rem; }
+  #study-comparison-pair select { width:100%; padding:.2rem .25rem; font:inherit; border:1px solid #8ca9a2; border-radius:.35rem; background:#fff; color:#173531; }
+  #study-comparison-route, #study-comparison-open { grid-column:1/-1; margin:.2rem 0 0; }
+  .study-language-panel #study-comparison-open:not([hidden]) { display:block; }
+  #study-comparison-reader {
+    margin:0 0 1.4rem; padding:clamp(.65rem,2vw,1.25rem); scroll-margin-top:1rem;
+    border:1px solid #9db4b1; border-radius:.55rem; background:#f7fbfa; color:#162c30;
+    min-width:0; max-width:100%; overflow-wrap:anywhere; text-align:start;
+  }
+  #study-comparison-reader h2 { margin:0 0 .45rem; font-size:1.25em; color:#183c39; }
+  .study-comparison-toolbar, .study-comparison-engines { display:flex; flex-wrap:wrap; gap:.5rem .85rem; align-items:center; }
+  .study-comparison-toolbar { justify-content:space-between; }
+  .study-comparison-toolbar button { min-height:44px; }
+  .study-comparison-engine { margin:.25rem 0; }
+  .study-comparison-engine :is(button,small) { margin-inline-end:.45rem; }
+  .study-comparison-engine :is(button,a) { display:inline-flex; min-height:44px; align-items:center; }
+  .study-comparison-note { margin:.35rem 0; color:#4e6268; font-size:.88em; }
+  .study-comparison-row { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); border-top:1px solid #cbdad7; }
+  .study-comparison-row:first-child { margin-top:.4rem; }
+  .study-comparison-cell { display:block; min-width:0; padding:.55rem .65rem; line-height:1.6; }
+  .study-comparison-cell + .study-comparison-cell { border-inline-start:1px solid #cbdad7; }
+  .study-comparison-cell math { max-width:100%; }
+  .study-comparison-math { display:inline-flex; max-width:100%; overflow-x:auto; vertical-align:middle; }
+  .study-comparison-cell-label { display:block; font-size:.76em; font-weight:650; color:#425e65; }
+  .study-comparison-heading { font-weight:700; }
+  #study-comparison-reader details { padding:.3rem 0; margin:.2rem 0; }
+  #study-comparison-reader summary { padding-inline:.35rem; cursor:pointer; }
+  #study-comparison-reader summary > .study-comparison-row { margin-top:0; }
+  @media(max-width:720px) {
+    .study-comparison-row { grid-template-columns:minmax(0,1fr); }
+    .study-comparison-cell + .study-comparison-cell { border-inline-start:0; background:#e9f3f0; }
+  }
+</style>
 </head>
 <body>
 <div id="learning-app">
@@ -1620,6 +1657,15 @@ button.further-reading-link:is(:hover, :focus-visible),
           <option value="fr" lang="fr">Français</option>
           <option value="es" lang="es">Español</option>
         </select>
+        <div class="study-comparison-settings">
+          <label class="study-comparison-toggle"><input id="study-comparison-enabled" type="checkbox"> <span id="study-comparison-label">雙語對照</span></label>
+          <div id="study-comparison-pair" hidden>
+            <label><span id="study-comparison-first-label">第一語言</span><select id="study-comparison-first"></select></label>
+            <label><span id="study-comparison-second-label">第二語言</span><select id="study-comparison-second"></select></label>
+            <p id="study-comparison-route" hidden></p>
+            <button type="button" class="chip-btn" id="study-comparison-open" hidden></button>
+          </div>
+        </div>
         <p id="study-language-status" role="status" hidden></p>
         <button id="study-language-start" class="chip-btn" type="button" hidden></button>
         <a id="study-language-online" target="_blank" rel="noopener noreferrer" hidden></a>
@@ -19622,11 +19668,11 @@ END OF TERMS AND CONDITIONS
     if (language === 'de' || isFirstWord) return text;
     return text[0].toLocaleLowerCase(language) + text.slice(1);
   }
-  function fixedTranslation(text, termsAllowed) {
-    const translation = dictionaryText(text, locale) || formulaControls[text]?.[notationColumn[locale]];
+  function fixedTranslation(text, termsAllowed, language = locale) {
+    const translation = dictionaryText(text, language) || formulaControls[text]?.[notationColumn[language]];
     if (translation) return translation;
-    const english = termsAllowed && locale.startsWith('en') && official.get(text);
-    return english ? englishVariant(english, locale) : '';
+    const english = termsAllowed && language.startsWith('en') && official.get(text);
+    return english ? englishVariant(english, language) : '';
   }
   function inlineSpacing(node, source, value) {
     const first = source.indexOf(source.trim());
@@ -19671,11 +19717,12 @@ END OF TERMS AND CONDITIONS
     }
   }
 
+  const withFormulaPlaceholders = new RegExp('\uE000\\d+\uE001|' + protectedPattern.source, 'gu');
   // Keep the numerical values, variables, equations and units in a translation intact.
-  async function translateText(engine, source, language) {
+  async function translateText(engine, source, language, pattern = protectedPattern) {
     const tokens = [];
     const marker = /\[\s*ZQ\s*(\d+)\s*QZ\s*\]/gi;
-    const protectedText = source.replace(protectedPattern, raw => {
+    const protectedText = source.replace(pattern, raw => {
       const token = raw.trim();
       const term = han.test(token) && dictionaryText(token, language);
       tokens.push(term ? {text:term, isTerm:true} : {text:token});
@@ -19741,33 +19788,29 @@ END OF TERMS AND CONDITIONS
     if (element.matches('svg title, svg desc')) return !!element.closest('svg')?.getClientRects().length;
     return getComputedStyle(element).display === 'contents' && rendered(element.parentElement);
   }
-  function translateMathLabel(node) {
-    const source = sourceValue(node, 'text', node.data);
-    const text = source.trim();
-    if (!han.test(text)) return;
-
-    const label = node.parentElement;
-    if (locale === simplifiedLocale) {
-      apply(node, 'text', source, inlineSpacing(node, source, simplified(text)));
-      return;
-    }
-
+  function mathLabelTranslation(label, text, language) {
+    if (language === originalLocale || !han.test(text)) return text;
+    if (language === simplifiedLocale) return simplified(text);
     const script = label.closest('msub, msubsup');
     const base = script?.children[1]?.contains(label) && sourceText(script.firstElementChild).trim();
-    const localName = base && notationByVariable[text + ':' + base];
-    const pair = localName || notation[text];
-    let translation = pair?.[notationColumn[locale]];
-    if (!translation) {
-      localize(node, 'text', label);
-      return;
-    }
-    if (locale === 'en-GB') {
-      translation = englishVariant(translation, locale)
+    const pair = (base && notationByVariable[text + ':' + base]) || notation[text];
+    const translation = pair?.[notationColumn[language]] || fixedTranslation(text, false, language);
+    if (translation && language === 'en-GB') {
+      return englishVariant(translation, language)
         .replace(/\btraveled\b/g, 'travelled')
         .replace(/\btrapezoid\b/g, 'trapezium')
         .replace(/\bpercent\b/g, 'percentage');
     }
-    apply(node, 'text', source, inlineSpacing(node, source, translation));
+    return translation;
+  }
+  function translateMathLabel(node) {
+    const source = sourceValue(node, 'text', node.data);
+    const text = source.trim();
+    if (!han.test(text)) return;
+    const label = node.parentElement;
+    const translation = mathLabelTranslation(label, text, locale);
+    if (translation) apply(node, 'text', source, inlineSpacing(node, source, translation));
+    else localize(node, 'text', label);
   }
 
   function visit(node) {
@@ -19955,6 +19998,414 @@ END OF TERMS AND CONDITIONS
   let saved;
   try { saved = localStorage.getItem(storageKey); } catch {}
   setLocale(supported.has(saved) ? saved : originalLocale);
+
+  (() => {
+    const get = id => document.getElementById('study-comparison-' + id);
+    const enabled = get('enabled');
+    const openComparison = get('open');
+    const selections = [get('first'), get('second')];
+    const preferenceKey = storageKey + '-comparison';
+    const languageNames = new Map(Array.from(select.options, option => [option.value, option.textContent]));
+    const copy = {
+      'zh-Hant-TW': ['雙語對照', '第一語言', '第二語言', '開啟課文、公式卡或題庫即可逐段對照。', '回到原頁', '外語段落由裝置自動翻譯。', '啟用全文翻譯', '準備語言套件…', '瀏覽器無法翻譯全文', '套件無法載入，請重試。', '暫顯繁中原文', '開啟網頁翻譯'],
+      'zh-Hans': ['双语对照', '第一语言', '第二语言', '打开课文、公式卡或题库即可逐段对照。', '回到原页', '外语段落由设备自动翻译。', '启用全文翻译', '准备语言包…', '浏览器无法翻译全文', '语言包加载失败，请重试。', '暂显示繁中原文', '打开网页翻译'],
+      'en-US': ['Bilingual view', 'First language', 'Second language', 'Open a lesson, formula card, or practice question to compare passages.', 'Return to the page', 'Foreign-language passages are machine-translated on this device.', 'Enable full-text translation', 'Preparing language pack…', 'Full-text translation is unavailable in this browser', 'The language pack could not load. Try again.', 'Traditional Chinese original', 'Open web translation'],
+      de: ['Zweisprachige Ansicht', 'Erste Sprache', 'Zweite Sprache', 'Öffne eine Lektion, Formelkarte oder Übungsaufgabe zum Vergleich.', 'Zurück zur Seite', 'Fremdsprachige Abschnitte werden auf diesem Gerät automatisch übersetzt.', 'Volltextübersetzung aktivieren', 'Sprachpaket wird vorbereitet…', 'Volltextübersetzung in diesem Browser nicht verfügbar', 'Sprachpaket konnte nicht geladen werden. Erneut versuchen.', 'Traditionell-chinesischer Originaltext', 'Webübersetzung öffnen'],
+      fr: ['Vue bilingue', 'Première langue', 'Seconde langue', 'Ouvrez une leçon, une fiche ou un exercice pour comparer les passages.', 'Revenir à la page', 'Les passages en langue étrangère sont traduits automatiquement sur cet appareil.', 'Activer la traduction intégrale', 'Préparation du module de langue…', 'Traduction intégrale indisponible dans ce navigateur', 'Impossible de charger le module. Réessayez.', 'Texte original en chinois traditionnel', 'Ouvrir la traduction web'],
+      es: ['Vista bilingüe', 'Primer idioma', 'Segundo idioma', 'Abre una lección, una ficha o un ejercicio para comparar los pasajes.', 'Volver a la página', 'Los pasajes en otros idiomas se traducen automáticamente en este dispositivo.', 'Activar la traducción completa', 'Preparando el paquete de idioma…', 'Traducción completa no disponible en este navegador', 'No se pudo cargar el paquete. Inténtalo de nuevo.', 'Texto original en chino tradicional', 'Abrir traducción web']
+    };
+    const words = () => copy[locale] || copy['en-US'];
+    const reader = document.createElement('section');
+    reader.id = 'study-comparison-reader';
+    reader.setAttribute('translate', 'no');
+    reader.setAttribute('aria-labelledby', 'study-comparison-title');
+    reader.innerHTML = '<div class="study-comparison-toolbar"><h2 id="study-comparison-title" tabindex="-1"></h2><button class="chip-btn" type="button"></button></div><p class="study-comparison-note"></p><div class="study-comparison-engines" role="status"></div><div class="study-comparison-rows"></div>';
+    const heading = reader.querySelector('h2');
+    const returnButton = reader.querySelector('button');
+    const note = reader.querySelector('p');
+    const enginePanel = reader.querySelector('.study-comparison-engines');
+    const rows = reader.querySelector('.study-comparison-rows');
+    const targets = '#tb-reader .tb-paper, #detail-view.active #detail-content, #bank-original, #tool-practice';
+    const skipped = '[hidden],.hidden,button,input,select,script,style,noscript,template,textarea,nav,svg,[translate="no"],[aria-hidden="true"]';
+    const blocks = 'address,article,aside,blockquote,dd,div,dl,dt,fieldset,figcaption,figure,footer,form,h1,h2,h3,h4,h5,h6,header,li,ol,p,pre,section,summary,table,tbody,td,th,thead,tfoot,tr,ul';
+    const formulaToken = /\uE000(\d+)\uE001/gu;
+    const engines = new Map();
+    const machineCells = new Map();
+    const results = new Map();
+    const opened = new WeakMap();
+    let activeSource;
+    let frameId;
+    let savedPair;
+    try { savedPair = JSON.parse(localStorage.getItem(preferenceKey)); } catch {}
+    enabled.checked = savedPair?.enabled === true;
+    const first = supported.has(savedPair?.first) ? savedPair.first : originalLocale;
+    const alternate = first === 'en-US' ? originalLocale : 'en-US';
+    const second = supported.has(savedPair?.second) && savedPair.second !== first ? savedPair.second : alternate;
+    selections.forEach((element, index) => {
+      for (const option of select.options) element.append(option.cloneNode(true));
+      element.value = index ? second : first;
+    });
+
+    function save() {
+      try {
+        localStorage.setItem(preferenceKey, JSON.stringify({
+          enabled:enabled.checked, first:selections[0].value, second:selections[1].value
+        }));
+      } catch {}
+    }
+
+    function settings() {
+      const [title, firstLabel, secondLabel, guidance] = words();
+      get('label').textContent = title;
+      get('first-label').textContent = firstLabel;
+      get('second-label').textContent = secondLabel;
+      get('pair').hidden = !enabled.checked;
+      get('route').textContent = guidance;
+      get('route').hidden = !enabled.checked || Boolean(activeSource);
+      openComparison.textContent = title + ' ↓';
+      openComparison.hidden = !enabled.checked || !activeSource;
+      selections.forEach((element, index) => {
+        for (const option of element.options) option.disabled = option.value === selections[1 - index].value;
+      });
+    }
+
+    function copyMath(math, language) {
+      if (math.localName !== 'math') {
+        const script = document.createElement(math.localName);
+        const text = sourceText(math);
+        script.textContent = language === simplifiedLocale ? simplified(text) : fixedTranslation(text, false, language) || text;
+        return script;
+      }
+      const copy = math.cloneNode(true);
+      copy.removeAttribute('id');
+      copy.setAttribute('lang', language);
+      copy.querySelectorAll('[id]').forEach(element => element.removeAttribute('id'));
+      const sourceWalker = document.createTreeWalker(math, NodeFilter.SHOW_TEXT);
+      const copyWalker = document.createTreeWalker(copy, NodeFilter.SHOW_TEXT);
+      while (sourceWalker.nextNode() && copyWalker.nextNode()) {
+        const node = sourceWalker.currentNode;
+        const original = sourceText(node);
+        const label = node.parentElement;
+        const translated = label.matches('mtext,mi') && mathLabelTranslation(label, original.trim(), language);
+        copyWalker.currentNode.data = translated && original.trim() ? original.replace(original.trim(), translated) : original;
+      }
+      const wrapper = document.createElement('span');
+      wrapper.className = 'study-comparison-math';
+      wrapper.append(copy);
+      return wrapper;
+    }
+
+    function showText(cell, passage, text, language, isFallback = false) {
+      cell.replaceChildren();
+      cell.lang = isFallback ? originalLocale : language;
+      const label = document.createElement('small');
+      label.className = 'study-comparison-cell-label';
+      label.textContent = languageNames.get(language);
+      if (isFallback) label.append(' · ', words()[10]);
+      label.lang = locale;
+      cell.append(label);
+      let end = 0;
+      for (const match of text.matchAll(formulaToken)) {
+        cell.append(text.slice(end, match.index), copyMath(passage.math[Number(match[1])], language));
+        end = match.index + match[0].length;
+      }
+      cell.append(text.slice(end));
+    }
+
+    function passages(root) {
+      const result = [];
+      let text = '';
+      let math = [];
+      function flush(output, heading = false) {
+        const clean = text.replace(/\s+/gu, ' ').trim();
+        if (clean) output.push({text:clean, math, heading});
+        text = '';
+        math = [];
+      }
+      function walk(node, output, heading = false) {
+        if (node.nodeType === Node.TEXT_NODE) {
+          text += sourceText(node);
+          return;
+        }
+        if (node.nodeType !== Node.ELEMENT_NODE || node.matches(skipped)) return;
+        if (node.matches('math,sub,sup')) {
+          text += '\uE000' + math.length + '\uE001';
+          math.push(node);
+        } else if (node.tagName === 'BR') {
+          text += ' ';
+        } else if (node.tagName === 'DETAILS') {
+          flush(output, heading);
+          const summary = node.querySelector(':scope > summary');
+          if (!summary) return;
+          const title = [];
+          const children = [];
+          walk(summary, title, true);
+          for (const child of node.childNodes) if (child !== summary) walk(child, children);
+          flush(children);
+          if (title.length && children.length) output.push({title, children, details:node});
+          else output.push(...title, ...children);
+        } else {
+          const block = node.matches(blocks);
+          const sectionHeading = heading || /^H[1-6]$/.test(node.tagName);
+          if (block) flush(output, heading);
+          for (const child of node.childNodes) walk(child, output, sectionHeading);
+          if (block) flush(output, sectionHeading);
+        }
+      }
+      for (const child of root.childNodes) walk(child, result);
+      flush(result);
+      return result;
+    }
+
+    function pack(code) {
+      if (engines.has(code)) return engines.get(code);
+      const state = {status:'checking', options:{sourceLanguage:'zh-Hant', targetLanguage:code}, queue:new Set()};
+      engines.set(code, state);
+      if (!('Translator' in window)) {
+        state.status = 'unavailable';
+      } else {
+        window.Translator.availability(state.options).then(availability => {
+          if (state.status !== 'checking') return;
+          state.status = availability === 'unavailable' ? 'unavailable' : 'idle';
+          if (availability === 'available' && enabled.checked && pair().some(language => targetCodes[language] === code)) {
+            void startPack(state);
+          } else drawEngines();
+        }).catch(() => {
+          if (state.status === 'checking') state.status = 'idle';
+          drawEngines();
+        });
+      }
+      return state;
+    }
+
+    function pair() {
+      return selections.map(element => element.value);
+    }
+
+    async function startPack(state) {
+      if (state.status === 'loading' || state.engine) return;
+      state.status = 'loading';
+      drawEngines();
+      try {
+        state.engine = await window.Translator.create(state.options);
+        state.status = 'ready';
+        for (const [cell, item] of machineCells) if (item.state === state && item.near) queue(cell, item);
+      } catch (error) {
+        state.status = error.name === 'NotSupportedError' ? 'unavailable' : 'failed';
+      }
+      drawEngines();
+    }
+
+    function drawEngines() {
+      if (!reader.isConnected) return;
+      const copy = words();
+      const codes = new Set(pair().map(language => targetCodes[language]).filter(Boolean));
+      note.textContent = copy[5];
+      note.hidden = !codes.size;
+      enginePanel.replaceChildren();
+      for (const code of codes) {
+        const state = pack(code);
+        if (state.status === 'ready') continue;
+        const name = pair().filter(language => targetCodes[language] === code).map(language => languageNames.get(language)).join(' / ');
+        const group = document.createElement('div');
+        group.className = 'study-comparison-engine';
+        if (state.status === 'loading' || state.status === 'unavailable' || state.status === 'failed') {
+          const message = document.createElement('small');
+          message.textContent = name + ' · ' + copy[{loading:7, unavailable:8, failed:9}[state.status]];
+          group.append(message);
+        }
+        if (state.status !== 'loading' && state.status !== 'unavailable') {
+          const button = document.createElement('button');
+          button.className = 'chip-btn';
+          button.type = 'button';
+          button.textContent = copy[6] + ' · ' + name;
+          button.addEventListener('click', () => void startPack(state));
+          group.append(button);
+        }
+        if (state.status === 'unavailable' || state.status === 'failed') {
+          const link = document.createElement('a');
+          const page = new URL(document.querySelector('link[rel="canonical"]').href);
+          page.hash = location.hash;
+          const destination = new URL('https://translate.google.com/translate');
+          destination.search = new URLSearchParams({sl:'zh-TW', tl:code, u:page.href});
+          link.href = destination.href;
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          link.textContent = copy[11];
+          group.append(link);
+        }
+        enginePanel.append(group);
+      }
+    }
+
+    const intersections = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        const item = machineCells.get(entry.target);
+        if (!item) continue;
+        item.near = entry.isIntersecting;
+        if (item.near) queue(entry.target, item);
+        else item.state.queue.delete(entry.target);
+      }
+    }, {rootMargin:'360px 0px'});
+
+    function finishCell(cell, item, translated) {
+      if (!machineCells.has(cell)) return;
+      if (translated) showText(cell, item.passage, translated, item.language);
+      machineCells.delete(cell);
+      intersections.unobserve(cell);
+    }
+
+    async function queue(cell, item) {
+      const state = item.state;
+      if (!state.engine) return;
+      state.queue.add(cell);
+      if (state.working) return;
+      state.working = true;
+      try {
+        for (const target of state.queue) {
+          const job = machineCells.get(target);
+          if (!job) {
+            state.queue.delete(target);
+            continue;
+          }
+          const key = job.language + '\n' + job.passage.text;
+          let translated = results.get(key);
+          if (translated === undefined) {
+            try {
+              translated = await translateText(state.engine, job.passage.text, job.language, withFormulaPlaceholders);
+            } catch {
+              translated = '';
+            }
+            if (translated && han.test(translated)) translated = '';
+            if (results.size >= 1000) results.delete(results.keys().next().value);
+            results.set(key, translated);
+          }
+          state.queue.delete(target);
+          finishCell(target, job, translated);
+        }
+      } finally {
+        state.working = false;
+      }
+    }
+
+    function row(passage, languages) {
+      const entry = document.createElement('span');
+      entry.className = 'study-comparison-row';
+      if (passage.heading) entry.classList.add('study-comparison-heading');
+      for (const language of languages) {
+        const cell = document.createElement('span');
+        cell.className = 'study-comparison-cell';
+        entry.append(cell);
+        const source = passage.text;
+        const hasWords = han.test(source);
+        const translated = language === simplifiedLocale ? simplified(source) :
+          language === originalLocale || !hasWords ? source : fixedTranslation(source, true, language);
+        showText(cell, passage, translated || source, language, !translated);
+        if (!translated && source.length <= 2000) {
+          const state = pack(targetCodes[language]);
+          machineCells.set(cell, {passage, language, state, near:false});
+          intersections.observe(cell);
+        }
+      }
+      return entry;
+    }
+
+    function drawPassages(parent, content, languages) {
+      for (const passage of content) {
+        if (!passage.details) {
+          parent.append(row(passage, languages));
+          continue;
+        }
+        const details = document.createElement('details');
+        const summary = document.createElement('summary');
+        details.open = opened.get(passage.details) ?? passage.details.open;
+        details.addEventListener('toggle', () => opened.set(passage.details, details.open));
+        drawPassages(summary, passage.title, languages);
+        details.append(summary);
+        drawPassages(details, passage.children, languages);
+        parent.append(details);
+      }
+    }
+
+    function draw() {
+      frameId = 0;
+      intersections.disconnect();
+      for (const state of engines.values()) state.queue.clear();
+      machineCells.clear();
+      activeSource = enabled.checked && Array.from(document.querySelectorAll(targets)).find(rendered);
+      settings();
+      if (!activeSource) {
+        reader.remove();
+        return;
+      }
+      const content = passages(activeSource);
+      if (reader.parentElement !== activeSource) activeSource.prepend(reader);
+      reader.lang = locale;
+      heading.textContent = words()[0];
+      returnButton.textContent = words()[4];
+      rows.replaceChildren();
+      drawPassages(rows, content, pair());
+      drawEngines();
+    }
+
+    function scheduleDraw() {
+      if (!frameId && enabled.checked) frameId = requestAnimationFrame(draw);
+    }
+
+    const sourceObserver = new MutationObserver(changes => {
+      if (changes.some(change => {
+        if (reader.contains(change.target)) return false;
+        if (change.type === 'characterData' && records.get(change.target)?.get('text')?.applied === change.target.data) return false;
+        if (change.type === 'childList' &&
+            [...change.addedNodes, ...change.removedNodes].every(node => node === reader)) return false;
+        return true;
+      })) scheduleDraw();
+    });
+    function watchSources() {
+      sourceObserver.disconnect();
+      if (!enabled.checked) return;
+      for (const id of ['tb-reader', 'textbook-view', 'detail-view', 'bank-view']) {
+        const element = document.getElementById(id);
+        if (!element) continue;
+        const activeContent = id !== 'textbook-view';
+        sourceObserver.observe(element, {
+          attributes:true,
+          attributeFilter:activeContent ? ['hidden','open','class'] : ['hidden'],
+          subtree:activeContent, childList:activeContent, characterData:activeContent
+        });
+      }
+    }
+
+    returnButton.addEventListener('click', () => {
+      const target = Array.from(activeSource.children).find(element => element !== reader && rendered(element));
+      if (target) {
+        if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
+        target.focus({preventScroll:true});
+        target.scrollIntoView({block:'start'});
+      }
+    });
+    enabled.addEventListener('change', () => {
+      save();
+      watchSources();
+      draw();
+    });
+    openComparison.addEventListener('click', () => {
+      labels.open = false;
+      heading.focus({preventScroll:true});
+      reader.scrollIntoView({block:'start'});
+    });
+    selections.forEach(element => element.addEventListener('change', () => {
+      save();
+      draw();
+    }));
+    select.addEventListener('change', () => {
+      settings();
+      scheduleDraw();
+    });
+    window.addEventListener('hashchange', scheduleDraw);
+    watchSources();
+    draw();
+  })();
 })();
 </script>
 </body>
