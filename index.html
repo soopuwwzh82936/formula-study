@@ -1631,6 +1631,80 @@ button.further-reading-link:is(:hover, :focus-visible),
     .study-comparison-row { grid-template-columns:minmax(0,1fr); }
     .study-comparison-cell + .study-comparison-cell { border-inline-start:0; background:#e9f3f0; }
   }
+  #study-comparison-reader .study-word {
+    cursor:pointer;
+    text-decoration:underline dotted #5e8581;
+    text-underline-offset:.18em;
+  }
+  #study-comparison-reader .study-word:hover {
+    background:#e1eeeb;
+    text-decoration-style:solid;
+  }
+  .study-word-hint {
+    display:block;
+    margin:.45rem 0;
+    color:#456464;
+  }
+  #study-word-dialog {
+    box-sizing:border-box;
+    width:min(33rem,calc(100% - 1.5rem));
+    max-height:calc(100dvh - 2rem);
+    padding:clamp(.85rem,3vw,1.4rem);
+    overflow:auto;
+    border:1px solid #9db4b1;
+    border-radius:.6rem;
+    background:#fff;
+    color:#162c30;
+    line-height:1.55;
+    overflow-wrap:anywhere;
+    user-select:text;
+  }
+  #study-word-dialog::backdrop { background:#172a2f60; }
+  #study-word-dialog header, #study-word-dialog [data-word-form] > div {
+    display:flex;
+    align-items:center;
+    gap:.6rem;
+  }
+  #study-word-dialog header { justify-content:space-between; margin-bottom:.8rem; }
+  #study-word-dialog h2 { font-size:1.3em; margin:0; }
+  #study-word-dialog [data-word-form] label { display:block; font-size:.88em; margin-bottom:.2rem; }
+  #study-word-dialog input {
+    flex:1;
+    min-width:0;
+    min-height:44px;
+    box-sizing:border-box;
+    padding:.3rem .6rem;
+    border:1px solid #75928e;
+    border-radius:.3rem;
+    font:inherit;
+    font-size:1rem;
+    background:#fff;
+    color:inherit;
+  }
+  #study-word-dialog .chip-btn { min-height:44px; }
+  #study-word-dialog [data-word-languages], #study-word-dialog [data-word-status] {
+    margin:.5rem 0;
+    font-size:.88em;
+    color:#456464;
+  }
+  #study-word-dialog .study-word-headword {
+    font-size:1.3em;
+    font-weight:700;
+    margin:.35rem 0;
+  }
+  #study-word-dialog :is(.study-word-headword,dd) button { margin-inline-start:.55rem; }
+  #study-word-dialog dl { margin:.6rem 0; }
+  #study-word-dialog dt { color:#435f63; font-size:.83em; font-weight:650; }
+  #study-word-dialog dd { margin:0 0 .45rem; }
+  #study-word-dialog [data-word-context] {
+    padding:.65rem .8rem;
+    margin:.7rem 0;
+    border-inline-start:2px solid #9db4b1;
+    background:#f4f8f7;
+  }
+  #study-word-dialog [data-word-context] h3 { margin:0; font-size:.85em; }
+  #study-word-dialog [data-word-context] p { margin:.25rem 0 0; }
+  #study-word-dialog [data-word-wiki] { color:#365956; }
 </style>
 </head>
 <body>
@@ -19997,8 +20071,12 @@ END OF TERMS AND CONDITIONS
   }
 
   const installedTranslators = new Map();
+  function translatorKey(options) {
+    return options.sourceLanguage + ':' + options.targetLanguage;
+  }
+
   function getTranslator(options, monitor) {
-    const code = options.targetLanguage;
+    const code = translatorKey(options);
     if (installedTranslators.has(code)) return installedTranslators.get(code);
     const request = window.Translator.create(monitor ? {...options, monitor} : options);
     installedTranslators.set(code, request);
@@ -20012,7 +20090,7 @@ END OF TERMS AND CONDITIONS
     await getTranslator(options, monitor);
     return {
       async translate(text) {
-        const code = options.targetLanguage;
+        const code = translatorKey(options);
         const request = getTranslator(options);
         const engine = await request;
         try {
@@ -20301,6 +20379,372 @@ END OF TERMS AND CONDITIONS
       return wrapper;
     }
 
+    const wordStudy = (() => {
+      const vocabulary = [{"pos":"noun","zh":["浮力"],"en":["buoyant force","buoyancy","upthrust"],"de":["die Auftriebskraft","Auftriebskraft","der Auftrieb","Auftrieb"],"fr":["la poussée d’Archimède","poussée d’Archimède"],"es":["el empuje","empuje","fuerza de flotación"]},{"pos":"noun","zh":["流體"],"en":["fluid","fluids"],"de":["das Fluid","Fluid","Fluide","Fluids"],"fr":["le fluide","fluide","fluides"],"es":["el fluido","fluido","fluidos"]},{"pos":"noun","zh":["液體"],"en":["liquid","liquids"],"de":["die Flüssigkeit","Flüssigkeit","Flüssigkeiten"],"fr":["le liquide","liquide","liquides"],"es":["el líquido","líquido","líquidos"]},{"pos":"noun","zh":["氣體"],"en":["gas","gases"],"de":["das Gas","Gas","Gase"],"fr":["le gaz","gaz"],"es":["el gas","gas","gases"]},{"pos":"noun","zh":["密度"],"en":["density","densities"],"de":["die Dichte","Dichte"],"fr":["la masse volumique","masse volumique"],"es":["la densidad","densidad"]},{"pos":"noun","zh":["體積"],"en":["volume","volumes"],"de":["das Volumen","Volumen","Fluidvolumens"],"fr":["le volume","volume","volumes"],"es":["el volumen","volumen","volúmenes"]},{"pos":"noun","zh":["排開的體積","排開體積"],"en":["displaced volume"],"de":["das verdrängte Volumen","verdrängte Volumen"],"fr":["le volume déplacé","volume déplacé"],"es":["el volumen desplazado","volumen desplazado"]},{"pos":"noun","zh":["重量","物重"],"en":["weight"],"de":["die Gewichtskraft","Gewichtskraft"],"fr":["le poids","poids"],"es":["el peso","peso"]},{"pos":"noun","zh":["質量"],"en":["mass","masses"],"de":["die Masse","Masse","Massen"],"fr":["la masse","masse","masses"],"es":["la masa","masa","masas"]},{"pos":"noun","zh":["壓力"],"en":["pressure","pressures"],"de":["der Druck","Druck","Drücke"],"fr":["la pression","pression","pressions"],"es":["la presión","presión","presiones"]},{"pos":"noun","zh":["力","作用力"],"en":["force","forces"],"de":["die Kraft","Kraft","Kräfte"],"fr":["la force","force","forces"],"es":["la fuerza","fuerza","fuerzas"]},{"pos":"noun","zh":["合力","淨力"],"en":["net force","resultant force"],"de":["die resultierende Kraft","resultierende Kraft","resultierenden Kraft"],"fr":["la force résultante","force résultante"],"es":["la fuerza neta","fuerza neta","fuerza resultante"]},{"pos":"noun","zh":["壓力差"],"en":["pressure difference"],"de":["der Druckunterschied","Druckunterschied"],"fr":["la différence de pression","différence de pression"],"es":["la diferencia de presión","diferencia de presión"]},{"pos":"noun","zh":["面積"],"en":["area","areas"],"de":["die Fläche","Fläche","Flächen"],"fr":["l’aire","aire","aires"],"es":["el área","área","áreas"]},{"pos":"noun","zh":["截面積"],"en":["cross-sectional area","cross section area"],"de":["die Querschnittsfläche","Querschnittsfläche"],"fr":["l’aire de la section","aire de la section"],"es":["el área de la sección transversal","área de la sección transversal"]},{"pos":"noun","zh":["深度"],"en":["depth","depths"],"de":["die Tiefe","Tiefe","Tiefen"],"fr":["la profondeur","profondeur","profondeurs"],"es":["la profundidad","profundidad","profundidades"]},{"pos":"noun","zh":["平衡"],"en":["equilibrium"],"de":["das Gleichgewicht","Gleichgewicht"],"fr":["l’équilibre","équilibre"],"es":["el equilibrio","equilibrio"]},{"pos":"noun","zh":["方向"],"en":["direction","directions"],"de":["die Richtung","Richtung","Richtungen"],"fr":["la direction","direction","directions"],"es":["la dirección","dirección","direcciones"]},{"pos":"noun","zh":["大小"],"en":["magnitude","magnitudes"],"de":["der Betrag","Betrag","Beträge"],"fr":["la norme","norme","intensité"],"es":["la magnitud","magnitud","magnitudes"]},{"pos":"noun","zh":["位移"],"en":["displacement","displacements"],"de":["die Verschiebung","Verschiebung"],"fr":["le déplacement","déplacement"],"es":["el desplazamiento","desplazamiento"]},{"pos":"noun","zh":["速度"],"en":["velocity","velocities"],"de":["die Geschwindigkeit","Geschwindigkeit"],"fr":["la vitesse","vitesse"],"es":["la velocidad","velocidad"]},{"pos":"noun","zh":["速率"],"en":["speed","speeds"],"de":["das Tempo","Tempo"],"fr":["la valeur de la vitesse","valeur de la vitesse"],"es":["la rapidez","rapidez"]},{"pos":"noun","zh":["加速度"],"en":["acceleration","accelerations"],"de":["die Beschleunigung","Beschleunigung"],"fr":["l’accélération","accélération"],"es":["la aceleración","aceleración"]},{"pos":"noun","zh":["重力加速度"],"en":["gravitational acceleration","acceleration due to gravity"],"de":["die Fallbeschleunigung","Fallbeschleunigung"],"fr":["l’accélération de la pesanteur","accélération de la pesanteur"],"es":["la aceleración de la gravedad","aceleración de la gravedad"]},{"pos":"noun","zh":["重力"],"en":["gravity","gravitational force"],"de":["die Schwerkraft","Schwerkraft"],"fr":["la gravité","gravité"],"es":["la gravedad","gravedad"]},{"pos":"noun","zh":["慣性"],"en":["inertia"],"de":["die Trägheit","Trägheit"],"fr":["l’inertie","inertie"],"es":["la inercia","inercia"]},{"pos":"noun","zh":["動量"],"en":["momentum"],"de":["der Impuls","Impuls"],"fr":["la quantité de mouvement","quantité de mouvement"],"es":["la cantidad de movimiento","cantidad de movimiento"]},{"pos":"noun","zh":["動能"],"en":["kinetic energy"],"de":["die kinetische Energie","kinetische Energie"],"fr":["l’énergie cinétique","énergie cinétique"],"es":["la energía cinética","energía cinética"]},{"pos":"noun","zh":["位能","勢能"],"en":["potential energy"],"de":["die potenzielle Energie","potenzielle Energie"],"fr":["l’énergie potentielle","énergie potentielle"],"es":["la energía potencial","energía potencial"]},{"pos":"noun","zh":["能量"],"en":["energy"],"de":["die Energie","Energie"],"fr":["l’énergie","énergie"],"es":["la energía","energía"]},{"pos":"noun","zh":["功率"],"en":["power"],"de":["die Leistung","Leistung"],"fr":["la puissance","puissance"],"es":["la potencia","potencia"]},{"pos":"noun","zh":["力矩"],"en":["torque"],"de":["das Drehmoment","Drehmoment"],"fr":["le moment d’une force","moment d’une force"],"es":["el momento de una fuerza","momento de una fuerza","torque"]},{"pos":"noun","zh":["摩擦力"],"en":["frictional force","friction"],"de":["die Reibungskraft","Reibungskraft"],"fr":["la force de frottement","force de frottement"],"es":["la fuerza de rozamiento","fuerza de rozamiento","fricción"]},{"pos":"noun","zh":["電流"],"en":["electric current","current"],"de":["die Stromstärke","Stromstärke"],"fr":["le courant électrique","courant électrique"],"es":["la corriente eléctrica","corriente eléctrica"]},{"pos":"noun","zh":["電壓","電位差"],"en":["voltage","potential difference"],"de":["die Spannung","Spannung","Potenzialdifferenz"],"fr":["la tension électrique","tension électrique","différence de potentiel"],"es":["la tensión eléctrica","tensión eléctrica","diferencia de potencial"]},{"pos":"noun","zh":["電阻"],"en":["electrical resistance","resistance"],"de":["der elektrische Widerstand","elektrische Widerstand","Widerstand"],"fr":["la résistance électrique","résistance électrique"],"es":["la resistencia eléctrica","resistencia eléctrica"]},{"pos":"noun","zh":["電荷"],"en":["electric charge"],"de":["die elektrische Ladung","elektrische Ladung"],"fr":["la charge électrique","charge électrique"],"es":["la carga eléctrica","carga eléctrica"]},{"pos":"noun","zh":["電路"],"en":["electric circuit","circuit"],"de":["der Stromkreis","Stromkreis"],"fr":["le circuit électrique","circuit électrique"],"es":["el circuito eléctrico","circuito eléctrico"]},{"pos":"noun","zh":["頻率"],"en":["frequency","frequencies"],"de":["die Frequenz","Frequenz"],"fr":["la fréquence","fréquence"],"es":["la frecuencia","frecuencia"]},{"pos":"noun","zh":["波長"],"en":["wavelength","wavelengths"],"de":["die Wellenlänge","Wellenlänge"],"fr":["la longueur d’onde","longueur d’onde"],"es":["la longitud de onda","longitud de onda"]},{"pos":"noun","zh":["溫度"],"en":["temperature","temperatures"],"de":["die Temperatur","Temperatur"],"fr":["la température","température"],"es":["la temperatura","temperatura"]},{"pos":"noun","zh":["公式"],"en":["formula","formulas","formulae"],"de":["die Formel","Formel","Formeln"],"fr":["la formule","formule","formules"],"es":["la fórmula","fórmula","fórmulas"]},{"pos":"noun","zh":["方程式"],"en":["equation","equations"],"de":["die Gleichung","Gleichung","Gleichungen"],"fr":["l’équation","équation","équations"],"es":["la ecuación","ecuación","ecuaciones"]},{"pos":"noun","zh":["不等式"],"en":["inequality","inequalities"],"de":["die Ungleichung","Ungleichung","Ungleichungen"],"fr":["l’inéquation","inéquation","inéquations"],"es":["la inecuación","inecuación","inecuaciones"]},{"pos":"noun","zh":["函數"],"en":["function","functions"],"de":["die Funktion","Funktion","Funktionen"],"fr":["la fonction","fonction","fonctions"],"es":["la función","función","funciones"]},{"pos":"noun","zh":["變數"],"en":["variable","variables"],"de":["die Variable","Variable","Variablen"],"fr":["la variable","variable","variables"],"es":["la variable","variable","variables"]},{"pos":"noun","zh":["常數"],"en":["constant","constants"],"de":["die Konstante","Konstante","Konstanten"],"fr":["la constante","constante","constantes"],"es":["la constante","constante","constantes"]},{"pos":"noun","zh":["係數"],"en":["coefficient","coefficients"],"de":["der Koeffizient","Koeffizient"],"fr":["le coefficient","coefficient"],"es":["el coeficiente","coeficiente"]},{"pos":"noun","zh":["向量"],"en":["vector","vectors"],"de":["der Vektor","Vektor","Vektoren"],"fr":["le vecteur","vecteur","vecteurs"],"es":["el vector","vector","vectores"]},{"pos":"noun","zh":["斜率"],"en":["slope","gradient"],"de":["die Steigung","Steigung"],"fr":["la pente","pente"],"es":["la pendiente","pendiente"]},{"pos":"noun","zh":["比例","比率"],"en":["ratio","ratios"],"de":["das Verhältnis","Verhältnis"],"fr":["le rapport","rapport"],"es":["la razón","razón"]},{"pos":"noun","zh":["機率"],"en":["probability","probabilities"],"de":["die Wahrscheinlichkeit","Wahrscheinlichkeit"],"fr":["la probabilité","probabilité"],"es":["la probabilidad","probabilidad"]},{"pos":"noun","zh":["三角形"],"en":["triangle","triangles"],"de":["das Dreieck","Dreieck","Dreiecke"],"fr":["le triangle","triangle","triangles"],"es":["el triángulo","triángulo","triángulos"]},{"pos":"noun","zh":["斜邊"],"en":["hypotenuse"],"de":["die Hypotenuse","Hypotenuse"],"fr":["l’hypoténuse","hypoténuse"],"es":["la hipotenusa","hipotenusa"]},{"pos":"noun","zh":["圓"],"en":["circle","circles"],"de":["der Kreis","Kreis","Kreise"],"fr":["le cercle","cercle","cercles"],"es":["el círculo","círculo","círculos"]},{"pos":"noun","zh":["半徑"],"en":["radius","radii"],"de":["der Radius","Radius"],"fr":["le rayon","rayon"],"es":["el radio","radio"]},{"pos":"noun","zh":["直徑"],"en":["diameter","diameters"],"de":["der Durchmesser","Durchmesser"],"fr":["le diamètre","diamètre"],"es":["el diámetro","diámetro"]},{"pos":"noun","zh":["交點"],"en":["point of intersection","intersection point"],"de":["der Schnittpunkt","Schnittpunkt"],"fr":["le point d’intersection","point d’intersection"],"es":["el punto de intersección","punto de intersección"]},{"pos":"noun","zh":["分子"],"en":["molecule","molecules"],"de":["das Molekül","Molekül","Moleküle"],"fr":["la molécule","molécule","molécules"],"es":["la molécula","molécula","moléculas"]},{"pos":"noun","zh":["分子"],"en":["numerator","numerators"],"de":["der Zähler","Zähler"],"fr":["le numérateur","numérateur"],"es":["el numerador","numerador"]},{"pos":"noun","zh":["分母"],"en":["denominator","denominators"],"de":["der Nenner","Nenner"],"fr":["le dénominateur","dénominateur"],"es":["el denominador","denominador"]},{"pos":"noun","zh":["原子"],"en":["atom","atoms"],"de":["das Atom","Atom","Atome"],"fr":["l’atome","atome","atomes"],"es":["el átomo","átomo","átomos"]},{"pos":"noun","zh":["離子"],"en":["ion","ions"],"de":["das Ion","Ion","Ionen"],"fr":["l’ion","ion","ions"],"es":["el ion","ion","iones"]},{"pos":"noun","zh":["電子"],"en":["electron","electrons"],"de":["das Elektron","Elektron","Elektronen"],"fr":["l’électron","électron","électrons"],"es":["el electrón","electrón","electrones"]},{"pos":"noun","zh":["溶液"],"en":["solution","solutions"],"de":["die Lösung","Lösung","Lösungen"],"fr":["la solution","solution","solutions"],"es":["la disolución","disolución","disoluciones"]},{"pos":"noun","zh":["方程式的解","解"],"en":["solution","solutions"],"de":["die Lösung","Lösung","Lösungen"],"fr":["la solution","solution","solutions"],"es":["la solución","solución","soluciones"]},{"pos":"noun","zh":["溶質"],"en":["solute","solutes"],"de":["der gelöste Stoff","gelöste Stoff"],"fr":["le soluté","soluté","solutés"],"es":["el soluto","soluto","solutos"]},{"pos":"noun","zh":["溶劑"],"en":["solvent","solvents"],"de":["das Lösungsmittel","Lösungsmittel"],"fr":["le solvant","solvant","solvants"],"es":["el disolvente","disolvente","disolventes"]},{"pos":"noun","zh":["濃度"],"en":["concentration","concentrations"],"de":["die Konzentration","Konzentration"],"fr":["la concentration","concentration"],"es":["la concentración","concentración"]},{"pos":"noun","zh":["化學反應"],"en":["chemical reaction","chemical reactions"],"de":["die chemische Reaktion","chemische Reaktion"],"fr":["la réaction chimique","réaction chimique"],"es":["la reacción química","reacción química"]},{"pos":"noun","zh":["反應物"],"en":["reactant","reactants"],"de":["das Edukt","Edukt","Edukte"],"fr":["le réactif","réactif","réactifs"],"es":["el reactivo","reactivo","reactivos"]},{"pos":"noun","zh":["催化劑"],"en":["catalyst","catalysts"],"de":["der Katalysator","Katalysator"],"fr":["le catalyseur","catalyseur"],"es":["el catalizador","catalizador"]},{"pos":"noun","zh":["氧化"],"en":["oxidation"],"de":["die Oxidation","Oxidation"],"fr":["l’oxydation","oxydation"],"es":["la oxidación","oxidación"]},{"pos":"noun","zh":["還原"],"en":["reduction"],"de":["die Reduktion","Reduktion"],"fr":["la réduction","réduction"],"es":["la reducción","reducción"]},{"pos":"verb","zh":["增加","增大"],"en":["increase","increases","increasing","increased"],"de":["zunehmen","nimmt zu","zunimmt"],"fr":["augmenter","augmente","augmentent"],"es":["aumentar","aumenta","aumentan"]},{"pos":"verb","zh":["減少","減小"],"en":["decrease","decreases","decreasing","decreased"],"de":["abnehmen","nimmt ab","abnimmt"],"fr":["diminuer","diminue","diminuent"],"es":["disminuir","disminuye","disminuyen"]},{"pos":"verb","zh":["計算","算出"],"en":["calculate","calculates","calculating","calculated"],"de":["berechnen","berechnet"],"fr":["calculer","calcule","calculez","calculé"],"es":["calcular","calcula","calcule","calculado"]},{"pos":"verb","zh":["比較"],"en":["compare","compares","comparing","compared"],"de":["vergleichen","vergleicht"],"fr":["comparer","compare","comparez"],"es":["comparar","compara","compare"]},{"pos":"verb","zh":["相加","加總"],"en":["add up","adds up"],"de":["addieren","addiert"],"fr":["additionner","additionne","additionnez"],"es":["sumar","suma","sume"]},{"pos":"verb","zh":["乘以"],"en":["multiply by","multiplied by"],"de":["multiplizieren mit","mit multipliziert"],"fr":["multiplier par","multiplié par"],"es":["multiplicar por","multiplicado por"]},{"pos":"verb","zh":["除以"],"en":["divide by","divided by"],"de":["dividieren durch","geteilt durch"],"fr":["diviser par","divisé par"],"es":["dividir por","dividido por"]},{"pos":"verb","zh":["等於"],"en":["equal","equals","is equal to"],"de":["gleich sein","ist gleich","entspricht"],"fr":["être égal à","est égal à","est égale à"],"es":["ser igual a","es igual a","equivale a"]},{"pos":"verb","zh":["排開"],"en":["displace","displaces","displaced"],"de":["verdrängen","verdrängt"],"fr":["déplacer","déplace","déplacé","déplacée"],"es":["desplazar","desplaza","desplazado","desplazada"]},{"pos":"verb","zh":["浸入","浸沒"],"en":["immerse","immersed","submerge","submerged"],"de":["eintauchen","eingetaucht","eingetauchte","eingetauchten"],"fr":["immerger","immergé","immergée"],"es":["sumergir","sumergido","sumergida"]},{"pos":"verb","zh":["測量"],"en":["measure","measures","measuring","measured"],"de":["messen","misst","gemessen"],"fr":["mesurer","mesure","mesuré"],"es":["medir","mide","medido"]},{"pos":"verb","zh":["作用"],"en":["act","acts","acting"],"de":["wirken","wirkt","wirkende"],"fr":["agir","agit"],"es":["actuar","actúa"]},{"pos":"adjective","zh":["靜止的"],"en":["stationary","at rest"],"de":["ruhend","ruhenden","ruhende"],"fr":["au repos"],"es":["en reposo"]},{"pos":"adjective","zh":["均勻的"],"en":["uniform"],"de":["gleichmäßig","gleichmäßiger","gleichmäßige"],"fr":["uniforme"],"es":["uniforme"]},{"pos":"adjective","zh":["垂直的"],"en":["vertical"],"de":["senkrecht","senkrechter","senkrechte","senkrechten"],"fr":["vertical","verticale"],"es":["vertical"]},{"pos":"adjective","zh":["水平的"],"en":["horizontal"],"de":["waagerecht","waagerechte"],"fr":["horizontal","horizontale"],"es":["horizontal"]},{"pos":"adjective","zh":["平行的"],"en":["parallel"],"de":["parallel","parallele","parallelen"],"fr":["parallèle","parallèles"],"es":["paralelo","paralela","paralelos"]},{"pos":"adjective","zh":["相同的"],"en":["identical"],"de":["identisch","identische","identischen"],"fr":["identique","identiques"],"es":["idéntico","idéntica","idénticas"]},{"pos":"adverb","zh":["因此","所以"],"en":["therefore","thus"],"de":["daher","deshalb","folglich"],"fr":["donc","par conséquent"],"es":["por tanto","por lo tanto"]},{"pos":"adverb","zh":["向上"],"en":["upward","upwards"],"de":["nach oben"],"fr":["vers le haut"],"es":["hacia arriba"]},{"pos":"adverb","zh":["向下"],"en":["downward","downwards"],"de":["nach unten"],"fr":["vers le bas"],"es":["hacia abajo"]},{"pos":"adverb","zh":["完全","全部"],"en":["completely","fully"],"de":["vollständig"],"fr":["complètement","entièrement"],"es":["completamente","totalmente"]},{"pos":"adverb","zh":["部分地"],"en":["partially"],"de":["teilweise"],"fr":["partiellement"],"es":["parcialmente"]},{"pos":"adverb","zh":["垂直地"],"en":["vertically"],"de":["senkrecht"],"fr":["verticalement"],"es":["verticalmente"]},{"pos":"conjunction","zh":["如果","若"],"en":["if"],"de":["wenn","falls"],"fr":["si"],"es":["si"]},{"pos":"conjunction","zh":["因為"],"en":["because"],"de":["weil"],"fr":["parce que"],"es":["porque"]}];
+      const parts = ['noun','verb','adjective','adverb','conjunction','preposition','pronoun','determiner','article','numeral','particle','interjection','phrase','proper noun','initialism'];
+      const messages = {
+        'zh-Hant-TW': {
+          labels:['查字詞','點一下字詞，或框選片語。','字詞','查詢','關閉','譯詞','詞性','原句','聽發音','維基詞典','查詢中…','目前查不到譯詞','目前查不到詞性','裝置沒有可用的這個語言語音'],
+          parts:['名詞','動詞','形容詞','副詞','連接詞','介系詞','代名詞','限定詞','冠詞','數詞','助詞','感嘆詞','片語','專有名詞','首字母縮寫']
+        },
+        'en-US': {
+          labels:['Look up a word','Tap a word or select a phrase.','Word or phrase','Look up','Close','Translation','Part of speech','In this passage','Listen','Wiktionary','Looking up…','Translation unavailable','Part of speech unavailable','No voice for this language is available on this device'],
+          parts:['Noun','Verb','Adjective','Adverb','Conjunction','Preposition','Pronoun','Determiner','Article','Numeral','Particle','Interjection','Phrase','Proper noun','Initialism']
+        },
+        de: {
+          labels:['Wort nachschlagen','Tippe auf ein Wort oder markiere eine Wortgruppe.','Wort oder Wortgruppe','Nachschlagen','Schließen','Übersetzung','Wortart','Im Text','Anhören','Wiktionary','Wird nachgeschlagen…','Keine Übersetzung verfügbar','Keine Wortart verfügbar','Für diese Sprache ist auf diesem Gerät keine Stimme verfügbar'],
+          parts:['Substantiv','Verb','Adjektiv','Adverb','Konjunktion','Präposition','Pronomen','Determinativ','Artikel','Numerale','Partikel','Interjektion','Wortgruppe','Eigenname','Initialwort']
+        },
+        fr: {
+          labels:['Rechercher un mot','Touchez un mot ou sélectionnez une expression.','Mot ou expression','Rechercher','Fermer','Traduction','Catégorie grammaticale','Dans le texte','Écouter','Wiktionnaire','Recherche en cours…','Traduction indisponible','Catégorie grammaticale indisponible','Aucune voix disponible pour cette langue sur cet appareil'],
+          parts:['Nom','Verbe','Adjectif','Adverbe','Conjonction','Préposition','Pronom','Déterminant','Article','Numéral','Particule','Interjection','Locution','Nom propre','Sigle']
+        },
+        es: {
+          labels:['Consultar una palabra','Toca una palabra o selecciona una expresión.','Palabra o expresión','Consultar','Cerrar','Traducción','Categoría gramatical','En el texto','Escuchar','Wikcionario','Buscando…','Traducción no disponible','Categoría gramatical no disponible','No hay ninguna voz disponible para este idioma en este dispositivo'],
+          parts:['Sustantivo','Verbo','Adjetivo','Adverbio','Conjunción','Preposición','Pronombre','Determinante','Artículo','Numeral','Partícula','Interjección','Locución','Nombre propio','Sigla']
+        }
+      };
+      const codes = {'zh-Hant-TW':'zh-Hant','zh-Hans':'zh','en-US':'en','en-GB':'en',de:'de',fr:'fr',es:'es'};
+      const wikiLanguages = {'zh-Hant-TW':'Chinese','zh-Hans':'Chinese','en-US':'English','en-GB':'English',de:'German',fr:'French',es:'Spanish'};
+      const lexicons = new Map();
+      const wordSegments = new Map();
+      const dictionaryCache = new Map();
+      let state;
+      let request = 0;
+      let spoken;
+
+      function copy() {
+        if (locale === simplifiedLocale) {
+          const chinese = messages[originalLocale];
+          return {labels:chinese.labels.map(simplified), parts:chinese.parts.map(simplified)};
+        }
+        return messages[locale] || messages['en-US'];
+      }
+
+      function forms(entry, language) {
+        const values = entry[language.startsWith('zh') ? 'zh' : codes[language]];
+        if (language === simplifiedLocale) return values.map(simplified);
+        if (language === 'en-GB') return values.map(value => englishVariant(value, language));
+        return values;
+      }
+
+      function normalizeWord(text, language) {
+        return text.trim().normalize('NFKC').replace(/[’‘]/g, "'").toLocaleLowerCase(language);
+      }
+
+      function lexicon(language) {
+        if (lexicons.has(language)) return lexicons.get(language);
+        const entries = new Map();
+        const spellings = new Set();
+        for (const entry of vocabulary) {
+          for (const word of forms(entry, language)) {
+            const key = normalizeWord(word, language);
+            spellings.add(key);
+            const matches = entries.get(key) || [];
+            if (!matches.includes(entry)) matches.push(entry);
+            entries.set(key, matches);
+          }
+        }
+        const pattern = [...spellings].sort((a,b) => b.length-a.length)
+          .map(word => word.replace(/[.*+?^${}()|[]\\]/g, '\\$&').replace(/'/g, "['’‘]"))
+          .join('|');
+        const matcher = new RegExp(language.startsWith('zh') ? pattern :
+          '(?<![\\p{L}\\p{M}])(?:' + pattern + ')(?![\\p{L}\\p{M}])', 'giu');
+        const result = {entries, matcher};
+        lexicons.set(language, result);
+        return result;
+      }
+
+      function append(parent, text, language) {
+        if (!text) return;
+        const {matcher} = lexicon(language);
+        const segments = language.startsWith('zh') && 'Segmenter' in Intl ? segmentWords(text,language) : null;
+        let end = 0;
+        for (const match of text.matchAll(matcher)) {
+          if (segments && match[0].length === 1 && segments.containing(match.index)?.segment !== match[0]) continue;
+          const word = document.createElement('span');
+          word.className = 'study-word';
+          word.dataset.studyWord = match[0];
+          word.textContent = match[0];
+          parent.append(text.slice(end, match.index), word);
+          end = match.index + match[0].length;
+        }
+        parent.append(text.slice(end));
+      }
+
+      function segmentWords(text, language) {
+        if (!wordSegments.has(language)) wordSegments.set(language, new Intl.Segmenter(language, {granularity:'word'}));
+        return wordSegments.get(language).segment(text);
+      }
+
+      const dialog = document.createElement('dialog');
+      dialog.id = 'study-word-dialog';
+      dialog.setAttribute('translate','no');
+      dialog.setAttribute('aria-labelledby','study-word-title');
+      dialog.innerHTML = '<header><h2 id="study-word-title" tabindex="-1"></h2><form method="dialog"><button class="chip-btn" data-word-close></button></form></header>' +
+        '<form data-word-form><label for="study-word-input"></label><div><input id="study-word-input" type="text" maxlength="80" autocomplete="off" required><button class="chip-btn" type="submit"></button></div></form>' +
+        '<p data-word-languages></p><div data-word-result aria-live="polite"></div><p data-word-status role="status"></p>' +
+        '<div data-word-context hidden><h3></h3><p></p></div><a data-word-wiki target="_blank" rel="noopener noreferrer" hidden></a>';
+      document.body.append(dialog);
+      const get = selector => dialog.querySelector(selector);
+      const form = get('[data-word-form]');
+      const input = get('input');
+      const result = get('[data-word-result]');
+      const status = get('[data-word-status]');
+      const context = get('[data-word-context]');
+      const wiki = get('[data-word-wiki]');
+      const openButton = document.createElement('button');
+      openButton.type = 'button';
+      openButton.className = 'chip-btn';
+      openButton.id = 'study-word-open';
+      const hint = document.createElement('small');
+      hint.className = 'study-word-hint';
+      returnButton.before(openButton);
+      note.before(hint);
+
+      function refresh() {
+        const [title,instruction,label,submit,close] = copy().labels;
+        openButton.textContent = title;
+        hint.textContent = instruction;
+        get('h2').textContent = title;
+        get('label').textContent = label;
+        form.querySelector('button').textContent = submit;
+        get('[data-word-close]').textContent = close;
+        dialog.lang = locale;
+      }
+
+      function textPair(cell) {
+        if (!cell) return pair();
+        const languages = pair();
+        const intended = cell === cell.parentElement.firstElementChild ? 0 : 1;
+        return [cell.lang, languages[cell.lang === languages[intended] ? 1 - intended : intended]];
+      }
+
+      function cellText(cell) {
+        return Array.from(cell.childNodes).slice(1).map(node => node.textContent).join('');
+      }
+
+      function selectedPhrase() {
+        const selection = window.getSelection();
+        if (!selection || selection.isCollapsed) return;
+        const cell = selection.anchorNode?.parentElement?.closest('.study-comparison-cell');
+        const text = selection.toString().trim();
+        if (cell && reader.contains(cell) && cell.contains(selection.focusNode) && text.length <= 80 && /\p{L}/u.test(text)) {
+          return {cell, text};
+        }
+      }
+
+      function wordAtPoint(event, cell) {
+        const caret = document.caretPositionFromPoint ? document.caretPositionFromPoint(event.clientX,event.clientY) :
+          document.caretRangeFromPoint?.(event.clientX,event.clientY);
+        const node = caret?.offsetNode || caret?.startContainer;
+        if (node?.nodeType !== Node.TEXT_NODE || !cell.contains(node) || node.parentElement.closest('small,math,sub,sup')) return '';
+        const offset = Math.min(caret.offset ?? caret.startOffset, node.length - 1);
+        const language = cell.lang;
+        if (!('Segmenter' in Intl)) {
+          const words = node.data.matchAll(/\p{Script=Han}|[\p{L}\p{M}'’]+/gu);
+          return Array.from(words).find(match => match.index <= offset && offset < match.index + match[0].length)?.[0] || '';
+        }
+        const match = segmentWords(node.data,language).containing(offset);
+        return match?.isWordLike && /\p{L}/u.test(match.segment) ? match.segment : '';
+      }
+
+      function open(text, cell) {
+        refresh();
+        const [source,target] = textPair(cell);
+        state = {source,target,passage:cell ? cellText(cell) : ''};
+        get('[data-word-languages]').textContent = languageNames.get(source) + ' → ' + languageNames.get(target);
+        input.lang = source;
+        input.value = text;
+        if (!dialog.open) dialog.showModal();
+        if (text) {
+          get('h2').focus();
+          void lookUp(text);
+        }
+        else {
+          result.replaceChildren();
+          status.textContent = '';
+          context.hidden = true;
+          wiki.hidden = true;
+          input.focus();
+        }
+      }
+
+      function addResult(list, label, value, language) {
+        const term = document.createElement('dt');
+        term.textContent = label;
+        const detail = document.createElement('dd');
+        detail.textContent = value;
+        if (language) detail.lang = language;
+        list.append(term, detail);
+        return detail;
+      }
+
+      function addAudio(detail, text, language) {
+        if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) return;
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'chip-btn';
+        button.textContent = copy().labels[8];
+        button.addEventListener('click', () => {
+          const voices = window.speechSynthesis.getVoices();
+          const key = language.toLowerCase();
+          const region = language.startsWith('zh') ? (language === simplifiedLocale ? 'zh-cn' : 'zh-tw') : key;
+          const voice = voices.find(item => item.lang.toLowerCase() === region) ||
+            (key.length === 2 && voices.find(item => item.lang.toLowerCase().split('-')[0] === key));
+          if (!voice) {
+            status.textContent = copy().labels[13];
+            return;
+          }
+          status.textContent = '';
+          window.speechSynthesis.cancel();
+          const utterance = new SpeechSynthesisUtterance(text);
+          utterance.lang = voice.lang;
+          utterance.voice = voice;
+          utterance.onend = () => { if (spoken === utterance) spoken = null; };
+          spoken = utterance;
+          window.speechSynthesis.speak(spoken);
+        });
+        detail.append(button);
+      }
+
+      function render() {
+        const {term,source,target,translation,lemmas,types,pending,external} = state.render;
+        const {labels,parts:translatedParts} = copy();
+        const word = document.createElement('p');
+        word.className = 'study-word-headword';
+        word.lang = source;
+        word.textContent = lemmas.length ? lemmas.join(' / ') : term;
+        addAudio(word, lemmas[0] || term, source);
+        const list = document.createElement('dl');
+        const translated = addResult(list, labels[5], translation || (pending.translation ? labels[10] : labels[11]), translation ? target : '');
+        if (translation) addAudio(translated, translation.split(' / ')[0], target);
+        const names = types.map(type => translatedParts[parts.indexOf(type)]).filter(Boolean);
+        addResult(list, labels[6], names.join(' / ') || (pending.parts ? labels[10] : labels[12]));
+        result.replaceChildren(word,list);
+        const sentence = state.passage.split(/(?<=[。！？])\s*|(?<=[.!?])\s+/u)
+          .find(value => value.toLocaleLowerCase(source).includes(term.toLocaleLowerCase(source))) || state.passage;
+        context.hidden = !sentence;
+        context.querySelector('h3').textContent = labels[7];
+        context.querySelector('p').textContent = sentence.slice(0,420) + (sentence.length > 420 ? '…' : '');
+        context.querySelector('p').lang = source;
+        wiki.hidden = !external;
+        if (external) {
+          wiki.textContent = labels[9];
+          wiki.href = 'https://en.wiktionary.org/wiki/' + encodeURIComponent(external) + '#' + wikiLanguages[source];
+        }
+      }
+
+      async function dictionaryParts(term, language) {
+        const section = wikiLanguages[language];
+        const key = section + ':' + term;
+        if (dictionaryCache.has(key)) return dictionaryCache.get(key);
+        const url = new URL('https://en.wiktionary.org/w/api.php');
+        url.search = new URLSearchParams({action:'parse',page:term,prop:'tocdata',redirects:'1',format:'json',origin:'*'});
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(),4500);
+        try {
+          const response = await fetch(url,{signal:controller.signal,credentials:'omit'});
+          if (!response.ok) return [];
+          const data = await response.json();
+          const headings = data.parse?.tocdata?.sections || [];
+          const found = new Set();
+          let matching = false;
+          for (const item of headings) {
+            const label = item.line?.replace(/<[^>]+>/g,'').trim() || '';
+            if (Number(item.hLevel) === 2) matching = label === section;
+            const pos = label.toLowerCase();
+            if (matching && parts.includes(pos)) found.add(pos);
+          }
+          const values = [...found];
+          if (dictionaryCache.size >= 160) dictionaryCache.delete(dictionaryCache.keys().next().value);
+          dictionaryCache.set(key,values);
+          return values;
+        } catch {
+          return [];
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+
+      async function machineWord(term, source, target) {
+        if (source.startsWith('zh') && target.startsWith('zh')) return target === simplifiedLocale ? simplified(term) : restoreChars(term);
+        if (codes[source] === codes[target]) return englishVariant(term,target);
+        if (!('Translator' in window)) return '';
+        try {
+          const engine = await openTranslator({sourceLanguage:codes[source], targetLanguage:codes[target]});
+          const translation = (await engine.translate(term)).trim();
+          return translation && englishVariant(translation,target);
+        } catch {
+          return '';
+        }
+      }
+
+      async function lookUp(raw) {
+        const term = raw.trim();
+        if (!term || !state) return;
+        const id = ++request;
+        const matches = lexicon(state.source).entries.get(normalizeWord(term,state.source)) || [];
+        const {source,target} = state;
+        const word = matches.length ? null : term.match(/^[\p{L}\p{M}’'-]{1,36}$/u)?.[0];
+        const original = source === originalLocale ? term :
+          source === simplifiedLocale ? restoreChars(term) : searchAliases.get(normalize(term));
+        const reviewed = matches.map(entry => forms(entry,target)[0]);
+        const glossary = original && (target === originalLocale ? original : target === simplifiedLocale ?
+          simplified(original) : fixedTranslation(original,true,target) || reusableTranslation(original,target));
+        state.render = {
+          term,source,target,external:word,
+          lemmas:[...new Set(matches.map(entry => forms(entry,source)[0]))],
+          types:[...new Set(matches.map(entry => entry.pos))],
+          translation:[...new Set(reviewed)].join(' / ') || glossary || '',
+          pending:{translation:!reviewed.length && !glossary,parts:Boolean(word)}
+        };
+        status.textContent = '';
+        render();
+        if (state.render.pending.translation) void machineWord(term,source,target).then(value => {
+          if (id !== request || !dialog.open) return;
+          state.render.translation = value;
+          state.render.pending.translation = false;
+          render();
+        });
+        if (word) {
+          const values = await dictionaryParts(word,source);
+          if (id !== request || !dialog.open) return;
+          state.render.types = values;
+          state.render.pending.parts = false;
+          render();
+        }
+      }
+
+      form.addEventListener('submit',event => {
+        event.preventDefault();
+        void lookUp(input.value);
+      });
+      openButton.addEventListener('click', () => {
+        const selection = selectedPhrase();
+        open(selection?.text || '', selection?.cell);
+      });
+      rows.addEventListener('click',event => {
+        const cell = event.target.closest('.study-comparison-cell');
+        if (!cell || event.target.closest('small,math,sub,sup')) return;
+        const selection = selectedPhrase();
+        const marked = event.target.closest('[data-study-word]');
+        const word = selection?.text || marked?.dataset.studyWord || wordAtPoint(event,cell);
+        if (!word) return;
+        // A text lookup in a disclosure heading should not also toggle its answers.
+        event.preventDefault();
+        open(word,selection?.cell || cell);
+      });
+      dialog.addEventListener('close',() => {
+        if (dialog.open) return;
+        request++;
+        if (spoken) window.speechSynthesis.cancel();
+        spoken = null;
+      });
+      refresh();
+      return {append,refresh,close:() => dialog.open && dialog.close()};
+    })();
+
     function showText(cell, passage, text, language, isFallback = false) {
       cell.replaceChildren();
       cell.lang = isFallback ? originalLocale : language;
@@ -20312,10 +20756,11 @@ END OF TERMS AND CONDITIONS
       cell.append(label);
       let end = 0;
       for (const match of text.matchAll(formulaToken)) {
-        cell.append(text.slice(end, match.index), copyMath(passage.math[Number(match[1])], language));
+        wordStudy.append(cell, text.slice(end, match.index), cell.lang);
+        cell.append(copyMath(passage.math[Number(match[1])], language));
         end = match.index + match[0].length;
       }
-      cell.append(text.slice(end));
+      wordStudy.append(cell,text.slice(end),cell.lang);
     }
 
     function passages(root) {
@@ -20557,6 +21002,7 @@ END OF TERMS AND CONDITIONS
       activeSource = enabled.checked && Array.from(document.querySelectorAll(targets)).find(rendered);
       settings();
       if (!activeSource) {
+        wordStudy.close();
         reader.remove();
         return;
       }
@@ -20564,6 +21010,7 @@ END OF TERMS AND CONDITIONS
       if (reader.parentElement !== activeSource) activeSource.prepend(reader);
       reader.lang = locale;
       heading.textContent = words()[0];
+      wordStudy.refresh();
       returnButton.textContent = words()[4];
       rows.replaceChildren();
       drawPassages(rows, content, pair());
@@ -20617,6 +21064,7 @@ END OF TERMS AND CONDITIONS
       reader.scrollIntoView({block:'start'});
     });
     selections.forEach(element => element.addEventListener('change', () => {
+      wordStudy.close();
       save();
       draw();
     }));
@@ -20624,7 +21072,10 @@ END OF TERMS AND CONDITIONS
       settings();
       scheduleDraw();
     });
-    window.addEventListener('hashchange', scheduleDraw);
+    window.addEventListener('hashchange', () => {
+      wordStudy.close();
+      scheduleDraw();
+    });
     watchSources();
     draw();
   })();
