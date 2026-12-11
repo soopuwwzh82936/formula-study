@@ -20082,7 +20082,10 @@ END OF TERMS AND CONDITIONS
     }
     const until = performance.now() + 8;
     while (scan.length && performance.now() < until) visit(scan.pop());
-    if (scan.length || scanRoots.size) frame = requestAnimationFrame(scanFrame);
+    if (scan.length || scanRoots.size) {
+      frame = requestAnimationFrame(scanFrame);
+      return;
+    }
     for (const node of changedNodes) {
       if (!node.isConnected) changedNodes.delete(node);
     }
@@ -20277,7 +20280,21 @@ END OF TERMS AND CONDITIONS
     const note = reader.querySelector('p');
     const enginePanel = reader.querySelector('.study-comparison-engines');
     const rows = reader.querySelector('.study-comparison-rows');
-    const targets = '#tb-reader .tb-paper, #detail-view.active #detail-content, #bank-original, #tool-practice';
+    const textbookView = document.getElementById('textbook-view');
+    const textbookReader = document.getElementById('tb-reader');
+    const detailView = document.getElementById('detail-view');
+    const bankView = document.getElementById('bank-view');
+    const bankQuestion = document.getElementById('bank-original');
+    const toolPractice = document.getElementById('tool-practice');
+
+    function comparisonSource() {
+      if (!enabled.checked || location.hash === '#syllabus-audit' || document.body.classList.contains('show-audit')) return null;
+      if (!textbookView.hidden && !textbookReader.hidden) return textbookReader.querySelector('.tb-paper');
+      if (detailView.classList.contains('active')) return document.getElementById('detail-content');
+      if (!bankView.hidden && !bankQuestion.hidden) return bankQuestion;
+      if (!bankView.hidden && !toolPractice.hidden) return toolPractice;
+      return null;
+    }
     const skipped = '[hidden],.hidden,button:not(.quiz-option),input,select,script,style,noscript,template,textarea,nav,[translate="no"],[aria-hidden="true"]';
     const blocks = 'address,article,aside,blockquote,dd,div,dl,dt,fieldset,figcaption,figure,footer,form,h1,h2,h3,h4,h5,h6,header,li,ol,p,pre,section,summary,table,tbody,td,th,thead,tfoot,tr,ul';
     const formulaToken = /\uE000(\d+)\uE001/gu;
@@ -20380,6 +20397,7 @@ END OF TERMS AND CONDITIONS
     const opened = new WeakMap();
     let activeSource;
     let frameId;
+    let rowFrameId;
     let savedPair;
     try { savedPair = JSON.parse(localStorage.getItem(preferenceKey)); } catch {}
     enabled.checked = savedPair?.enabled === true;
@@ -20528,18 +20546,23 @@ END OF TERMS AND CONDITIONS
       function append(parent, text, language) {
         if (!text) return;
         const {matcher} = lexicon(language);
-        const segments = language.startsWith('zh') && 'Segmenter' in Intl ? segmentWords(text,language) : null;
+        const chinese = language.startsWith('zh') && 'Segmenter' in Intl;
+        let segments;
         let end = 0;
         for (const match of text.matchAll(matcher)) {
-          if (segments && match[0].length === 1 && segments.containing(match.index)?.segment !== match[0]) continue;
+          if (chinese && match[0].length === 1) {
+            segments ||= segmentWords(text,language);
+            if (segments.containing(match.index)?.segment !== match[0]) continue;
+          }
           const word = document.createElement('span');
           word.className = 'study-word';
           word.dataset.studyWord = match[0];
           word.textContent = match[0];
-          parent.append(text.slice(end, match.index), word);
+          if (end < match.index) parent.append(text.slice(end, match.index));
+          parent.append(word);
           end = match.index + match[0].length;
         }
-        parent.append(text.slice(end));
+        if (end < text.length) parent.append(text.slice(end));
       }
 
       function segmentWords(text, language) {
@@ -20633,18 +20656,20 @@ END OF TERMS AND CONDITIONS
         form.hidden = Boolean(text);
         another.hidden = !text;
         context.open = false;
-        if (!dialog.open) dialog.showModal();
-        if (text) {
-          get('h2').focus();
-          void lookUp(text);
-        }
+        if (text) void lookUp(text);
         else {
           result.replaceChildren();
           status.textContent = '';
           context.hidden = true;
           wiki.hidden = true;
-          input.focus();
         }
+        const focus = text ? get('h2') : input;
+        if (!dialog.open) {
+          focus.setAttribute('autofocus','');
+          dialog.showModal();
+          focus.removeAttribute('autofocus');
+        }
+        if (document.activeElement !== focus) focus.focus({preventScroll:true});
       }
 
       function addResult(list, label, value, language) {
@@ -21072,7 +21097,8 @@ END OF TERMS AND CONDITIONS
         const hasWords = han.test(source);
         const translated = language === simplifiedLocale ? simplified(source) :
           language === originalLocale || !hasWords ? source :
-          reviewedTranslation(source, language) || fixedTranslation(source, true, language) || reusableTranslation(source, language);
+          reviewedTranslation(source, language) || fixedTranslation(source, true, language) ||
+          reusableTranslation(source, language) || results.get(language + '\n' + source);
         showText(cell, passage, translated || source, language, !translated);
         if (!translated) {
           const state = pack(targetCodes[language]);
@@ -21083,29 +21109,41 @@ END OF TERMS AND CONDITIONS
       return entry;
     }
 
-    function drawPassages(parent, content, languages) {
+    function* passageRows(parent, content, languages) {
       for (const passage of content) {
         if (!passage.details) {
           parent.append(row(passage, languages));
+          yield;
           continue;
         }
         const details = document.createElement('details');
         const summary = document.createElement('summary');
         details.open = opened.get(passage.details) ?? passage.details.open;
         details.addEventListener('toggle', () => opened.set(passage.details, details.open));
-        drawPassages(summary, passage.title, languages);
         details.append(summary);
-        drawPassages(details, passage.children, languages);
         parent.append(details);
+        yield* passageRows(summary, passage.title, languages);
+        yield* passageRows(details, passage.children, languages);
       }
+    }
+
+    function renderRows(iterator) {
+      rowFrameId = 0;
+      const deadline = performance.now() + 6;
+      do {
+        if (iterator.next().done) return;
+      } while (performance.now() < deadline);
+      rowFrameId = requestAnimationFrame(() => renderRows(iterator));
     }
 
     function draw() {
       frameId = 0;
+      if (rowFrameId) cancelAnimationFrame(rowFrameId);
+      rowFrameId = 0;
       intersections.disconnect();
       for (const state of engines.values()) state.queue.clear();
       machineCells.clear();
-      activeSource = enabled.checked && Array.from(document.querySelectorAll(targets)).find(rendered);
+      activeSource = comparisonSource();
       settings();
       if (!activeSource) {
         wordStudy.close();
@@ -21119,7 +21157,7 @@ END OF TERMS AND CONDITIONS
       wordStudy.refresh();
       returnButton.textContent = words()[4];
       rows.replaceChildren();
-      drawPassages(rows, content, pair());
+      renderRows(passageRows(rows, content, pair()));
       drawEngines();
     }
 
@@ -21130,6 +21168,10 @@ END OF TERMS AND CONDITIONS
     const sourceObserver = new MutationObserver(changes => {
       if (changes.some(change => {
         if (reader.contains(change.target)) return false;
+        if (change.attributeName === 'class' && change.target.id !== 'detail-view') {
+          const wasHidden = (change.oldValue || '').split(/\s+/).includes('hidden');
+          return wasHidden !== change.target.classList.contains('hidden');
+        }
         if (change.type === 'characterData' && records.get(change.target)?.get('text')?.applied === change.target.data) return false;
         if (change.type === 'childList' &&
             [...change.addedNodes, ...change.removedNodes].every(node => node === reader)) return false;
@@ -21146,6 +21188,7 @@ END OF TERMS AND CONDITIONS
         sourceObserver.observe(element, {
           attributes:true,
           attributeFilter:activeContent ? ['hidden','open','class'] : ['hidden'],
+          attributeOldValue:activeContent,
           subtree:activeContent, childList:activeContent, characterData:activeContent
         });
       }
