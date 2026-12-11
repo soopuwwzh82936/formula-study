@@ -21160,6 +21160,90 @@ END OF TERMS AND CONDITIONS
       return {text:text.replace(/\s+/gu,' ').trim(),math};
     }
 
+    const onlineCopy = {
+      'zh-Hant-TW':['連線翻譯此欄','使用 MyMemory 翻譯教材文字。','已啟用連線翻譯','連線翻譯暫時失敗，可重試。','連線翻譯的使用量已達上限。','內建譯文會直接顯示，其餘段落可用裝置或連線翻譯。'],
+      'zh-Hans':['联网翻译此栏','使用 MyMemory 翻译教材文字。','已启用联网翻译','联网翻译暂时失败，可重试。','联网翻译的用量已达上限。','内置译文会直接显示，其余段落可用设备或联网翻译。'],
+      'en-US':['Translate this column online','MyMemory translates the lesson text.','Online translation enabled','Online translation could not connect. Try again.','The online translation limit has been reached.','Built-in translations appear first. Use device or online translation for the rest.'],
+      de:['Diese Spalte online übersetzen','MyMemory übersetzt den Lehrtext.','Online-Übersetzung aktiviert','Online-Übersetzung vorübergehend nicht verfügbar.','Das Limit für die Online-Übersetzung ist erreicht.','Hinterlegte Übersetzungen erscheinen zuerst. Weitere Abschnitte lassen sich lokal oder online übersetzen.'],
+      fr:['Traduire cette colonne en ligne','MyMemory traduit le texte du cours.','Traduction en ligne activée','La connexion à la traduction a échoué. Réessayez.','Le quota de traduction en ligne est atteint.','Les traductions intégrées s’affichent d’abord. Le reste peut être traduit sur l’appareil ou en ligne.'],
+      es:['Traducir esta columna en línea','MyMemory traduce el texto de la lección.','Traducción en línea activada','No se pudo conectar al servicio de traducción. Vuelve a intentarlo.','Se alcanzó el límite de traducción en línea.','Primero se muestran las traducciones incluidas. El resto puede traducirse en el dispositivo o en línea.']
+    };
+    const onlineWords = () => onlineCopy[locale] || onlineCopy['en-US'];
+    const encoder = new TextEncoder();
+    let onlineRequests = Promise.resolve();
+
+    function onlineSegments(text) {
+      if (encoder.encode(text).length <= 480) return [text];
+      const segments = [];
+      let chunk = '';
+      let size = 0;
+      // Markers must travel intact so translated text can be rejoined to the original equations.
+      for (const [part] of text.matchAll(/\[ZQ\d+QZ\]|⟦\d+⟧|[A-Za-z0-9._-]{1,100}|[^]/gu)) {
+        const bytes = encoder.encode(part).length;
+        if (size + bytes > 480) {
+          segments.push(chunk.trim());
+          chunk = '';
+          size = 0;
+        }
+        chunk += part;
+        size += bytes;
+        if (size > 350 && /[。！？；，.!?;,]$/u.test(part)) {
+          segments.push(chunk.trim());
+          chunk = '';
+          size = 0;
+        }
+      }
+      if (chunk.trim()) segments.push(chunk.trim());
+      return segments.filter(Boolean);
+    }
+
+    async function requestOnlineTranslation(text, target) {
+      const endpoint = new URL('https://api.mymemory.translated.net/get');
+      endpoint.search = new URLSearchParams({q:text,langpair:'zh-TW|' + target});
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(),8500);
+      try {
+        const response = await fetch(endpoint,{credentials:'omit',referrerPolicy:'no-referrer',signal:controller.signal});
+        if (response.status === 429) throw new DOMException('Translation limit','QuotaExceededError');
+        if (!response.ok) throw new Error('Translation request failed');
+        const result = await response.json();
+        if (result.quotaFinished || Number(result.responseStatus) === 429) throw new DOMException('Translation limit','QuotaExceededError');
+        if (Number(result.responseStatus) !== 200 || typeof result.responseData?.translatedText !== 'string') {
+          throw new Error('Translation response unavailable');
+        }
+        const entities = document.createElement('textarea');
+        entities.innerHTML = result.responseData.translatedText;
+        return entities.value;
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    function onlineTranslator(target) {
+      return {
+        async translate(text) {
+          const translated = [];
+          for (const part of onlineSegments(text)) {
+            if (!han.test(part)) {
+              translated.push(part);
+              continue;
+            }
+            const next = onlineRequests.then(() => requestOnlineTranslation(part,target));
+            onlineRequests = next.catch(() => {}).then(() => new Promise(resolve => setTimeout(resolve,200)));
+            translated.push(await next);
+          }
+          return translated.join(' ');
+        }
+      };
+    }
+
+    function startOnlinePack(state) {
+      state.online = onlineTranslator(state.options.targetLanguage);
+      state.onlineStatus = 'ready';
+      drawEngines();
+      for (const [cell,item] of machineCells) if (item.state === state && item.near && item.onlineAllowed) void queue(cell,item);
+    }
+
     function pack(code) {
       if (engines.has(code)) return engines.get(code);
       const state = {status:'checking', options:{sourceLanguage:'zh-Hant', targetLanguage:code}, queue:new Set()};
@@ -21203,7 +21287,7 @@ END OF TERMS AND CONDITIONS
       if (!reader.isConnected) return;
       const copy = words();
       const codes = new Set(pair().map(language => targetCodes[language]).filter(Boolean));
-      note.textContent = copy[5];
+      note.textContent = onlineWords()[5];
       note.hidden = !codes.size;
       enginePanel.replaceChildren();
       for (const code of codes) {
@@ -21212,9 +21296,19 @@ END OF TERMS AND CONDITIONS
         const name = pair().filter(language => targetCodes[language] === code).map(language => languageNames.get(language)).join(' / ');
         const group = document.createElement('div');
         group.className = 'study-comparison-engine';
+        const [onlineLabel,provider,connected,failed,limited] = onlineWords();
+        if (state.online) {
+          const message = document.createElement('small');
+          message.textContent = name + ' · ' + connected;
+          group.append(message);
+          enginePanel.append(group);
+          continue;
+        }
         if (state.status === 'loading' || state.status === 'unavailable' || state.status === 'failed') {
           const message = document.createElement('small');
-          message.textContent = name + ' · ' + copy[{loading:7, unavailable:8, failed:9}[state.status]];
+          const status = state.onlineStatus === 'limited' ? limited : state.onlineStatus === 'failed' ? failed :
+            state.status === 'unavailable' ? provider : copy[{loading:7,failed:9}[state.status]];
+          message.textContent = name + ' · ' + status;
           group.append(message);
         }
         if (state.status !== 'loading' && state.status !== 'unavailable') {
@@ -21226,6 +21320,13 @@ END OF TERMS AND CONDITIONS
           group.append(button);
         }
         if (state.status === 'unavailable' || state.status === 'failed') {
+          const online = document.createElement('button');
+          online.className = 'chip-btn';
+          online.type = 'button';
+          online.dataset.comparisonOnline = code;
+          online.textContent = onlineLabel + ' · ' + name;
+          online.addEventListener('click',() => startOnlinePack(state));
+          group.append(online);
           const link = document.createElement('a');
           const page = new URL(document.querySelector('link[rel="canonical"]').href);
           page.hash = location.hash;
@@ -21260,7 +21361,7 @@ END OF TERMS AND CONDITIONS
 
     async function queue(cell, item) {
       const state = item.state;
-      if (!state.engine) return;
+      if (!state.engine && !(item.onlineAllowed && state.online)) return;
       state.queue.add(cell);
       if (state.working) return;
       state.working = true;
@@ -21271,12 +21372,25 @@ END OF TERMS AND CONDITIONS
             state.queue.delete(target);
             continue;
           }
+          const online = !state.engine && job.onlineAllowed && state.online;
+          const engine = state.engine || online;
+          if (!engine) {
+            state.queue.delete(target);
+            continue;
+          }
           const key = job.language + '\n' + job.passage.text;
           let translated = results.get(key);
           if (translated === undefined) {
             try {
-              translated = await translateContent(state.engine, job.passage.text, job.language);
-            } catch {
+              translated = await translateContent(engine, job.passage.text, job.language);
+            } catch (error) {
+              if (online) {
+                state.online = null;
+                state.onlineStatus = error.name === 'QuotaExceededError' ? 'limited' : 'failed';
+                state.queue.clear();
+                drawEngines();
+                break;
+              }
               translated = '';
             }
             if (translated && !han.test(translated)) {
@@ -21294,7 +21408,7 @@ END OF TERMS AND CONDITIONS
       }
     }
 
-    function comparisonRow(passage, languages, originalColumn) {
+    function comparisonRow(passage, languages, originalColumn, onlineAllowed) {
       const entry = document.createElement('span');
       entry.className = 'study-comparison-row';
       entry.setAttribute('translate','no');
@@ -21316,7 +21430,7 @@ END OF TERMS AND CONDITIONS
         showText(cell, passage, translated || source, language, !translated);
         if (!translated) {
           const state = pack(targetCodes[language]);
-          machineCells.set(cell, {passage, language, state, near:false});
+          machineCells.set(cell, {passage, language, state, near:false, onlineAllowed});
           intersections.observe(cell);
         }
       }
@@ -21360,7 +21474,8 @@ END OF TERMS AND CONDITIONS
 
     function installRow(element, passage, languages) {
       const originalColumn = locale === originalLocale ? languages.indexOf(originalLocale) : -1;
-      const row = comparisonRow(passage,languages,originalColumn);
+      const onlineAllowed = activeSource.matches('.tb-paper,#detail-content') || element.matches('#bank-title,#bank-question,#tp-heading,#tp-prompt');
+      const row = comparisonRow(passage,languages,originalColumn,onlineAllowed);
       const raw = originalColumn < 0 ? document.createElement('span') : row.children[originalColumn];
       raw.append(...element.childNodes);
       const decorated = originalColumn < 0 ? [] : originalWords(raw);
