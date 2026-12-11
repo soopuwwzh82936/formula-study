@@ -1646,28 +1646,52 @@ button.further-reading-link:is(:hover, :focus-visible),
     color:#456464;
   }
   #study-word-dialog {
+    position:fixed;
+    inset:0;
+    margin:auto;
     box-sizing:border-box;
-    width:min(33rem,calc(100% - 1.5rem));
+    width:min(27rem,calc(100% - 1.5rem));
+    height:fit-content;
     max-height:calc(100dvh - 2rem);
-    padding:clamp(.85rem,3vw,1.4rem);
+    padding:clamp(1rem,4vw,1.5rem);
     overflow:auto;
-    border:1px solid #9db4b1;
-    border-radius:.6rem;
-    background:#fff;
-    color:#162c30;
+    border:1px solid #aebfba;
+    border-top:4px solid #34786f;
+    border-radius:.85rem;
+    background:#fffefa;
+    color:#172f33;
     line-height:1.55;
     overflow-wrap:anywhere;
     user-select:text;
   }
-  #study-word-dialog::backdrop { background:#172a2f60; }
-  #study-word-dialog header, #study-word-dialog [data-word-form] > div {
+  #study-word-dialog::backdrop { background:#12272570; }
+  #study-word-dialog .study-word-top,
+  #study-word-dialog [data-word-form] > div,
+  #study-word-dialog :is(.study-word-headword,dd) {
     display:flex;
     align-items:center;
-    gap:.6rem;
+    gap:.55rem .85rem;
   }
-  #study-word-dialog header { justify-content:space-between; margin-bottom:.8rem; }
-  #study-word-dialog h2 { font-size:1.3em; margin:0; }
-  #study-word-dialog [data-word-form] label { display:block; font-size:.88em; margin-bottom:.2rem; }
+  #study-word-dialog [hidden] { display:none !important; }
+  #study-word-dialog .study-word-top { justify-content:space-between; margin-bottom:1rem; }
+  #study-word-dialog h2 { font-size:.94rem; font-weight:700; margin:0; color:#24574f; }
+  #study-word-dialog [data-word-languages] { margin:.12rem 0 0; font-size:.83rem; color:#4b6061; }
+  #study-word-dialog [data-word-close] {
+    display:grid;
+    place-items:center;
+    width:44px;
+    height:44px;
+    padding:0;
+    border:1px solid #c1d0cb;
+    border-radius:50%;
+    background:transparent;
+    color:#294e49;
+    font:1.45rem/1 system-ui,sans-serif;
+    cursor:pointer;
+  }
+  #study-word-dialog [data-word-close]:hover { background:#edf5f1; }
+  #study-word-dialog [data-word-form] { margin:0 0 .85rem; }
+  #study-word-dialog [data-word-form] label { display:block; font-size:.85rem; margin-bottom:.2rem; }
   #study-word-dialog input {
     flex:1;
     min-width:0;
@@ -1682,29 +1706,66 @@ button.further-reading-link:is(:hover, :focus-visible),
     color:inherit;
   }
   #study-word-dialog .chip-btn { min-height:44px; }
-  #study-word-dialog [data-word-languages], #study-word-dialog [data-word-status] {
-    margin:.5rem 0;
-    font-size:.88em;
-    color:#456464;
-  }
+  #study-word-dialog [data-word-status] { margin:.55rem 0 0; font-size:.85rem; color:#456464; }
+  #study-word-dialog [data-word-status]:empty { display:none; }
+  #study-word-dialog .study-word-front { padding:.12rem 0 .9rem; }
   #study-word-dialog .study-word-headword {
-    font-size:1.3em;
+    justify-content:space-between;
+    font-size:clamp(1.7rem,6.6vw,2.1rem);
     font-weight:700;
-    margin:.35rem 0;
+    line-height:1.18;
   }
-  #study-word-dialog :is(.study-word-headword,dd) button { margin-inline-start:.55rem; }
-  #study-word-dialog dl { margin:.6rem 0; }
-  #study-word-dialog dt { color:#435f63; font-size:.83em; font-weight:650; }
-  #study-word-dialog dd { margin:0 0 .45rem; }
-  #study-word-dialog [data-word-context] {
-    padding:.65rem .8rem;
-    margin:.7rem 0;
-    border-inline-start:2px solid #9db4b1;
-    background:#f4f8f7;
+  #study-word-dialog :is(.study-word-headword,dd) > :first-child { min-width:0; }
+  #study-word-dialog :is(.study-word-headword,dd) > button {
+    flex:0 0 auto;
+    font-size:.8rem;
+    white-space:nowrap;
   }
-  #study-word-dialog [data-word-context] h3 { margin:0; font-size:.85em; }
-  #study-word-dialog [data-word-context] p { margin:.25rem 0 0; }
-  #study-word-dialog [data-word-wiki] { color:#365956; }
+  #study-word-dialog .study-word-grammar {
+    width:fit-content;
+    margin:.55rem 0 0;
+    padding:.16rem .56rem;
+    border-radius:.35rem;
+    background:#ebf3ee;
+    color:#2e584c;
+    font-size:.82rem;
+  }
+  #study-word-dialog .study-word-translation { margin:0; padding:.7rem 0 .28rem; border-top:1px solid #d5e0dc; }
+  #study-word-dialog dt { color:#435f63; font-size:.82rem; font-weight:650; }
+  #study-word-dialog dd {
+    justify-content:space-between;
+    margin:.15rem 0 0;
+    font-size:clamp(1.16rem,4.2vw,1.4rem);
+    font-weight:650;
+  }
+  #study-word-dialog [data-word-context] { margin:.55rem 0 0; border-top:1px solid #d5e0dc; padding-top:.35rem; }
+  #study-word-dialog [data-word-context] summary {
+    min-height:44px;
+    padding:.55rem 0;
+    box-sizing:border-box;
+    color:#2d5a51;
+    font-size:.88rem;
+    font-weight:650;
+    cursor:pointer;
+  }
+  #study-word-dialog [data-word-context] p { margin:0; padding:.5rem .65rem; background:#eff5f0; border-radius:.3rem; }
+  #study-word-dialog mark { background:#ecdfac; color:inherit; }
+  #study-word-dialog .study-word-links { display:flex; flex-wrap:wrap; gap:0 1rem; align-items:center; }
+  #study-word-dialog :is([data-word-another],[data-word-wiki]) {
+    min-height:44px;
+    display:inline-flex;
+    align-items:center;
+    padding:.35rem 0;
+    box-sizing:border-box;
+    border:0;
+    background:transparent;
+    color:#365956;
+    font:inherit;
+    font-size:.85rem;
+    text-decoration:underline;
+    text-underline-offset:.18em;
+    cursor:pointer;
+  }
 </style>
 </head>
 <body>
@@ -20406,6 +20467,15 @@ END OF TERMS AND CONDITIONS
       };
       const codes = {'zh-Hant-TW':'zh-Hant','zh-Hans':'zh','en-US':'en','en-GB':'en',de:'de',fr:'fr',es:'es'};
       const wikiLanguages = {'zh-Hant-TW':'Chinese','zh-Hans':'Chinese','en-US':'English','en-GB':'English',de:'German',fr:'French',es:'Spanish'};
+      const cardLabels = {
+        'zh-Hant-TW':['單字卡','查其他字詞'],
+        'zh-Hans':['单词卡','查其他词语'],
+        'en-US':['Vocabulary card','Look up another word'],
+        'en-GB':['Vocabulary card','Look up another word'],
+        de:['Vokabelkarte','Ein anderes Wort nachschlagen'],
+        fr:['Fiche de vocabulaire','Rechercher un autre mot'],
+        es:['Ficha de vocabulario','Consultar otra palabra']
+      };
       const lexicons = new Map();
       const wordSegments = new Map();
       const dictionaryCache = new Map();
@@ -20481,10 +20551,11 @@ END OF TERMS AND CONDITIONS
       dialog.id = 'study-word-dialog';
       dialog.setAttribute('translate','no');
       dialog.setAttribute('aria-labelledby','study-word-title');
-      dialog.innerHTML = '<header><h2 id="study-word-title" tabindex="-1"></h2><form method="dialog"><button class="chip-btn" data-word-close></button></form></header>' +
+      dialog.innerHTML = '<div class="study-word-top"><div><h2 id="study-word-title" tabindex="-1"></h2><p data-word-languages></p></div><form method="dialog"><button data-word-close>×</button></form></div>' +
         '<form data-word-form><label for="study-word-input"></label><div><input id="study-word-input" type="text" maxlength="80" autocomplete="off" required><button class="chip-btn" type="submit"></button></div></form>' +
-        '<p data-word-languages></p><div data-word-result aria-live="polite"></div><p data-word-status role="status"></p>' +
-        '<div data-word-context hidden><h3></h3><p></p></div><a data-word-wiki target="_blank" rel="noopener noreferrer" hidden></a>';
+        '<div data-word-result aria-live="polite"></div><p data-word-status role="status"></p>' +
+        '<details data-word-context hidden><summary></summary><p></p></details>' +
+        '<div class="study-word-links"><button type="button" data-word-another hidden></button><a data-word-wiki target="_blank" rel="noopener noreferrer" hidden></a></div>';
       document.body.append(dialog);
       const get = selector => dialog.querySelector(selector);
       const form = get('[data-word-form]');
@@ -20493,6 +20564,7 @@ END OF TERMS AND CONDITIONS
       const status = get('[data-word-status]');
       const context = get('[data-word-context]');
       const wiki = get('[data-word-wiki]');
+      const another = get('[data-word-another]');
       const openButton = document.createElement('button');
       openButton.type = 'button';
       openButton.className = 'chip-btn';
@@ -20504,12 +20576,14 @@ END OF TERMS AND CONDITIONS
 
       function refresh() {
         const [title,instruction,label,submit,close] = copy().labels;
+        const [cardTitle,otherWord] = cardLabels[locale] || cardLabels['en-US'];
         openButton.textContent = title;
         hint.textContent = instruction;
-        get('h2').textContent = title;
+        get('h2').textContent = cardTitle;
         get('label').textContent = label;
         form.querySelector('button').textContent = submit;
-        get('[data-word-close]').textContent = close;
+        get('[data-word-close]').setAttribute('aria-label',close);
+        another.textContent = otherWord;
         dialog.lang = locale;
       }
 
@@ -20556,6 +20630,9 @@ END OF TERMS AND CONDITIONS
         get('[data-word-languages]').textContent = languageNames.get(source) + ' → ' + languageNames.get(target);
         input.lang = source;
         input.value = text;
+        form.hidden = Boolean(text);
+        another.hidden = !text;
+        context.open = false;
         if (!dialog.open) dialog.showModal();
         if (text) {
           get('h2').focus();
@@ -20574,8 +20651,10 @@ END OF TERMS AND CONDITIONS
         const term = document.createElement('dt');
         term.textContent = label;
         const detail = document.createElement('dd');
-        detail.textContent = value;
-        if (language) detail.lang = language;
+        const text = document.createElement('span');
+        text.textContent = value;
+        if (language) text.lang = language;
+        detail.append(text);
         list.append(term, detail);
         return detail;
       }
@@ -20611,23 +20690,40 @@ END OF TERMS AND CONDITIONS
       function render() {
         const {term,source,target,translation,lemmas,types,pending,external} = state.render;
         const {labels,parts:translatedParts} = copy();
-        const word = document.createElement('p');
+        const front = document.createElement('div');
+        front.className = 'study-word-front';
+        const word = document.createElement('div');
         word.className = 'study-word-headword';
-        word.lang = source;
-        word.textContent = lemmas.length ? lemmas.join(' / ') : term;
-        addAudio(word, lemmas[0] || term, source);
+        const headword = document.createElement('span');
+        headword.lang = source;
+        headword.textContent = lemmas.length ? lemmas.join(' / ') : term;
+        word.append(headword);
+        addAudio(word,lemmas[0] || term,source);
+        const grammar = document.createElement('p');
+        grammar.className = 'study-word-grammar';
+        const names = types.map(type => translatedParts[parts.indexOf(type)]).filter(Boolean);
+        grammar.textContent = labels[6] + ' · ' + (names.join(' / ') || (pending.parts ? labels[10] : labels[12]));
+        front.append(word,grammar);
+
         const list = document.createElement('dl');
+        list.className = 'study-word-translation';
         const translated = addResult(list, labels[5], translation || (pending.translation ? labels[10] : labels[11]), translation ? target : '');
         if (translation) addAudio(translated, translation.split(' / ')[0], target);
-        const names = types.map(type => translatedParts[parts.indexOf(type)]).filter(Boolean);
-        addResult(list, labels[6], names.join(' / ') || (pending.parts ? labels[10] : labels[12]));
-        result.replaceChildren(word,list);
+        result.replaceChildren(front,list);
         const sentence = state.passage.split(/(?<=[。！？])\s*|(?<=[.!?])\s+/u)
           .find(value => value.toLocaleLowerCase(source).includes(term.toLocaleLowerCase(source))) || state.passage;
         context.hidden = !sentence;
-        context.querySelector('h3').textContent = labels[7];
-        context.querySelector('p').textContent = sentence.slice(0,420) + (sentence.length > 420 ? '…' : '');
-        context.querySelector('p').lang = source;
+        context.querySelector('summary').textContent = labels[7];
+        const excerpt = sentence.slice(0,420) + (sentence.length > 420 ? '…' : '');
+        const paragraph = context.querySelector('p');
+        paragraph.lang = source;
+        const match = excerpt.toLocaleLowerCase(source).indexOf(term.toLocaleLowerCase(source));
+        if (match < 0) paragraph.textContent = excerpt;
+        else {
+          const mark = document.createElement('mark');
+          mark.textContent = excerpt.slice(match,match+term.length);
+          paragraph.replaceChildren(excerpt.slice(0,match),mark,excerpt.slice(match+term.length));
+        }
         wiki.hidden = !external;
         if (external) {
           wiki.textContent = labels[9];
@@ -20718,7 +20814,17 @@ END OF TERMS AND CONDITIONS
 
       form.addEventListener('submit',event => {
         event.preventDefault();
+        form.hidden = true;
+        another.hidden = false;
+        context.open = false;
+        get('h2').focus();
         void lookUp(input.value);
+      });
+      another.addEventListener('click',() => {
+        another.hidden = true;
+        form.hidden = false;
+        input.focus();
+        input.select();
       });
       openButton.addEventListener('click', () => {
         const selection = selectedPhrase();
