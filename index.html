@@ -1621,7 +1621,7 @@ button.further-reading-link:is(:hover, :focus-visible),
   .study-comparison-cell { display:block; min-width:0; padding:.55rem .65rem; line-height:1.6; }
   .study-comparison-cell + .study-comparison-cell { border-inline-start:1px solid #cbdad7; }
   .study-comparison-cell math { max-width:100%; }
-  .study-comparison-math { display:inline-flex; max-width:100%; overflow-x:auto; vertical-align:middle; }
+  .study-comparison-math { display:inline-flex; max-width:100%; overflow-x:auto; overflow-y:hidden; padding-block:.12em; vertical-align:middle; }
   .study-comparison-cell-label { display:block; font-size:.76em; font-weight:650; color:#425e65; }
   .study-comparison-heading { font-weight:700; }
   #study-comparison-reader details { padding:.3rem 0; margin:.2rem 0; }
@@ -19503,10 +19503,8 @@ END OF TERMS AND CONDITIONS
     '化學反應式','反應速率','化學平衡','莫耳質量','加速度','位移','合力','外力','動量',
     '衝量','電荷','磁通量','機率','質量','速率','速度','重量','密度','濃度'
   ];
-  const protectedPattern = new RegExp(
-    scientificTerms.join('|') + '|' + /[+−\-±≈≤≥<>×÷√∠∫Σ]?\s*(?:[\p{Script=Latin}\p{Script=Greek}\p{N}¹²³⁰⁻₀-₉°℃℉]+(?:(?:[+−\-±≈≤≥<>×÷√=＝·⋅^*/∶:.,，_%％/]|[ \u00a0])+[\p{Script=Latin}\p{Script=Greek}\p{N}¹²³⁰⁻₀-₉°℃℉]+)*[²³⁰⁻₀-₉°℃℉%％]?)/u.source,
-    'gu'
-  );
+  const scientificNotation = /[+−\-±≈≤≥<>×÷√∠∫Σ]?\s*(?:[\p{Script=Latin}\p{Script=Greek}\p{N}¹²³⁰⁻₀-₉°℃℉]+(?:(?:[+−\-±≈≤≥<>×÷√=＝·⋅^*/∶:.,，_%％/]|[ \u00a0])+[\p{Script=Latin}\p{Script=Greek}\p{N}¹²³⁰⁻₀-₉°℃℉]+)*[²³⁰⁻₀-₉°℃℉%％]?)/u;
+  const protectedPattern = new RegExp(scientificTerms.join('|') + '|' + scientificNotation.source, 'gu');
 
   const twTerms = {
     '機率':'概率', '莫耳':'摩尔', '公尺':'米', '公分':'厘米', '公釐':'毫米',
@@ -19718,20 +19716,30 @@ END OF TERMS AND CONDITIONS
   }
 
   const withFormulaPlaceholders = new RegExp('\uE000\\d+\uE001|' + protectedPattern.source, 'gu');
+  const withNotationOnly = new RegExp('\uE000\\d+\uE001|' + scientificNotation.source, 'gu');
+  const standardMarkers = {
+    write: index => '[ZQ' + index + 'QZ]',
+    read: /\[\s*ZQ\s*(\d+)\s*QZ\s*\]/gi,
+    residue: /\[\s*ZQ/i
+  };
+  const alternateMarkers = {
+    write: index => '⟦' + index + '⟧',
+    read: /⟦\s*(\d+)\s*⟧/g,
+    residue: /[⟦⟧]/
+  };
   // Keep the numerical values, variables, equations and units in a translation intact.
-  async function translateText(engine, source, language, pattern = protectedPattern) {
+  async function translateText(engine, source, language, pattern = protectedPattern, markers = standardMarkers) {
     const tokens = [];
-    const marker = /\[\s*ZQ\s*(\d+)\s*QZ\s*\]/gi;
     const protectedText = source.replace(pattern, raw => {
       const token = raw.trim();
       const term = han.test(token) && dictionaryText(token, language);
       tokens.push(term ? {text:term, isTerm:true} : {text:token});
-      return ' [ZQ' + (tokens.length - 1) + 'QZ] ';
+      return ' ' + markers.write(tokens.length - 1) + ' ';
     });
     const translated = englishVariant((await engine.translate(protectedText)).trim(), language);
     if (!translated || translated === protectedText) return '';
     const counts = Array(tokens.length).fill(0);
-    const result = translated.replace(marker, (match, digit, offset) => {
+    const result = translated.replace(markers.read, (match, digit, offset) => {
       const i = Number(digit);
       if (i >= tokens.length) return match;
       counts[i]++;
@@ -19739,7 +19747,7 @@ END OF TERMS AND CONDITIONS
       const startsSentence = !translated.slice(0, offset).trim() || /[.!?]\s*$/.test(translated.slice(0, offset));
       return token.isTerm ? termInSentence(token.text, language, startsSentence) : token.text;
     });
-    return counts.every(n => n === 1) && !/\[ZQ/i.test(result) ? result : '';
+    return counts.every(n => n === 1) && !markers.residue.test(result) ? result : '';
   }
 
   async function translateQueue() {
@@ -20029,6 +20037,99 @@ END OF TERMS AND CONDITIONS
     const skipped = '[hidden],.hidden,button,input,select,script,style,noscript,template,textarea,nav,svg,[translate="no"],[aria-hidden="true"]';
     const blocks = 'address,article,aside,blockquote,dd,div,dl,dt,fieldset,figcaption,figure,footer,form,h1,h2,h3,h4,h5,h6,header,li,ol,p,pre,section,summary,table,tbody,td,th,thead,tfoot,tr,ul';
     const formulaToken = /\uE000(\d+)\uE001/gu;
+    // Reviewed German passages can be read even before a language pack is installed.
+    const buoyancyGerman = new Map([
+      ['阿基米德浮力原理 國二', 'Archimedisches Prinzip – 8. Klasse'],
+      ['觀念怎麼接起來 · 熱、流體與氣體', 'Zusammenhang der Konzepte · Wärme, Flüssigkeiten und Gase'],
+      ['液體會把壓力作用在物體各個表面。浸水物體下方比上方深，受到的壓力也較大。把各面的力相加，就得到向上的浮力。', 'Die Flüssigkeit übt auf alle Oberflächen des Körpers Druck aus. Die Unterseite des eingetauchten Körpers liegt tiefer als die Oberseite und ist daher einem höheren Druck ausgesetzt. Addiert man die Druckkräfte vektoriell, ergibt sich die nach oben gerichtete Auftriebskraft.'],
+      ['接續的觀念 · 固體壓力與液壓傳遞', 'Vorausgehendes Konzept · Druck in Festkörpern und Druckübertragung in Flüssigkeiten'],
+      ['浮力大小{0}', 'Betrag der Auftriebskraft: {0}'],
+      ['怎麼讀用液體的密度乘以重力加速度，再乘排開的液體體積。部分浸入時只算浸入的體積。', 'So liest du die Formel: Multipliziere die Dichte der Flüssigkeit mit der Fallbeschleunigung und dem Volumen der verdrängten Flüssigkeit. Bei teilweisem Eintauchen zählt nur das Volumen des eingetauchten Teils.'],
+      ['使用前確認使用排開流體的體積和流體密度；部分浸入時只算浸入部分。', 'Vor dem Rechnen: Verwende das Volumen des verdrängten Fluids und dessen Dichte. Bei teilweisem Eintauchen zählt nur der eingetauchte Teil.'],
+      ['圖表示例變化曲線', 'Beispieldiagramm · Verlauf der Kurve'],
+      ['浸沒物排開 x L 水，g＝10 m/s²。', 'Der eingetauchte Körper verdrängt x L Wasser. Es gilt g = 10 m/s².'],
+      ['浮力（N）', 'Auftriebskraft (N)'],
+      ['排水量（L）', 'Volumen des verdrängten Wassers (L)'],
+      ['依「每公升水重 10 N」計算。當排水量（L）從 2 增至 4，浮力（N）從 20 變成 40。在此條件下，前者加倍，後者會變為原來的2 倍。', 'Für die Rechnung gilt: Ein Liter Wasser hat eine Gewichtskraft von 10 N. Steigt das verdrängte Wasservolumen von 2 L auf 4 L, steigt die Auftriebskraft von 20 N auf 40 N. Unter diesen Bedingungen verdoppelt sich die Auftriebskraft, wenn sich das verdrängte Volumen verdoppelt.'],
+      ['查看圖中數值', 'Werte im Diagramm anzeigen'],
+      ['自學起點', 'Einstieg zum Selbstlernen'],
+      ['建議程度 · 國中基礎', 'Empfohlenes Niveau · Grundlagen der Sekundarstufe I'],
+      ['先備知識 分得清質量與重量，也能用密度乘體積求質量。', 'Vorwissen: Du kannst Masse und Gewichtskraft unterscheiden und die Masse als Produkt aus Dichte und Volumen berechnen.'],
+      ['先複習', 'Zuerst wiederholen'],
+      ['物理・密度與液體靜壓力物理・牛頓第二定律與重量', 'Physik · Dichte und hydrostatischer Druck / Zweites Newtonsches Gesetz und Gewichtskraft'],
+      ['名詞解釋浮力、排開體積、合力等 4 詞', 'Begriffe · Vier Definitionen, darunter Auftriebskraft, verdrängtes Volumen und resultierende Kraft'],
+      ['液體或氣體對浸在其中物體的合力，靜止流體在重力場中對物體的浮力向上。', 'Die resultierende Kraft, die eine Flüssigkeit oder ein Gas auf einen darin eingetauchten Körper ausübt. In einem ruhenden Fluid ist diese Kraft im Schwerefeld nach oben gerichtet.'],
+      ['物體浸入流體的部分所占的體積。', 'Das Volumen des Teils eines Körpers, der in das Fluid eingetaucht ist.'],
+      ['把作用在同一物體上的各個力依大小和方向相加，得到的總作用力。', 'Die Gesamtkraft, die sich aus der vektoriellen Addition aller auf denselben Körper wirkenden Kräfte ergibt.'],
+      ['平均每單位體積含有多少質量。', 'Die mittlere Masse pro Volumeneinheit.'],
+      ['課文、圖表與例題中的名詞', 'Begriffe aus dem Lehrtext, den Diagrammen und den Beispielen'],
+      ['複習連結會另開分頁，可隨時回到這張卡。', 'Die Links zur Wiederholung öffnen sich in einem neuen Tab. So kannst du jederzeit zu dieser Karte zurückkehren.'],
+      ['點選名詞會另開定義，方便對照公式。', 'Die Definition eines Begriffs öffnet sich in einem neuen Tab. Dort kannst du sie mit der Formel vergleichen.'],
+      ['第一階：觀念說明', 'Schritt 1 · Das Konzept'],
+      ['將浸入流體的物體所占位置先設想由原流體填滿。靜止時，周圍流體的壓力合力能支撐這部分流體的重量；換成同形物體後，相同位置的壓力分布給出相同合力。', 'Stell dir zunächst vor, dass das Fluid den Raum einnimmt, den der eingetauchte Teil des Körpers sonst beansprucht. Im Ruhezustand gleicht die resultierende Druckkraft des umgebenden Fluids die Gewichtskraft dieses Fluidvolumens aus. Setzt man wieder den gleich geformten Körper ein, ergibt dieselbe Druckverteilung an denselben Stellen dieselbe resultierende Kraft.'],
+      ['因此浮力取決於排開流體的重量。漂浮物只有浸在水下的部分排水，計算排水體積以前，必須先看水線位於物體的哪裡。', 'Die Auftriebskraft hängt daher von der Gewichtskraft des verdrängten Fluids ab. Bei einem schwimmenden Körper verdrängt nur der Teil unter der Wasseroberfläche Wasser. Bestimme daher zuerst die Wasserlinie am Körper, bevor du das verdrängte Volumen berechnest.'],
+      ['第二階：解題關鍵與易錯處', 'Schritt 2 · Lösungsansatz und häufige Fehler'],
+      ['自由漂浮且靜止時，浮力等於物重。完全浸沒時，排開的體積等於物體體積；若密度大於液體，只有重力和浮力時會下沉。', 'Schwimmt ein Körper frei und in Ruhe, ist seine Auftriebskraft genauso groß wie seine Gewichtskraft. Bei vollständigem Eintauchen entspricht das verdrängte Volumen dem Körpervolumen. Hat der Körper eine höhere mittlere Dichte als die Flüssigkeit, sinkt er, wenn nur Gewichtskraft und Auftriebskraft auf ihn wirken.'],
+      ['接著算同一題', 'Mit derselben Aufgabe weiterrechnen'],
+      ['密度與液體靜壓力 水中直立方柱上下底深度差 0.2 m，取水密度 1000 kg/m³、g＝10 m/s²，壓力差多少？', 'Dichte und hydrostatischer Druck: Ein senkrechter Quader steht im Wasser. Der Tiefenunterschied zwischen seiner Unter- und Oberseite beträgt 0.2 m. Die Dichte des Wassers beträgt 1000 kg/m³, und es gilt g = 10 m/s². Wie groß ist der Druckunterschied?'],
+      ['核對思路', 'Lösungsweg prüfen'],
+      ['下底比上底多 ρgΔh＝2000 Pa。', 'An der Unterseite ist der Druck um ρgΔh = 2000 Pa höher als an der Oberseite.'],
+      ['阿基米德浮力原理 兩底面積各 0.01 m²，這個壓力差產生多少浮力？', 'Archimedisches Prinzip: Die Ober- und die Unterseite haben jeweils eine Fläche von 0.01 m². Welche Auftriebskraft ergibt sich aus dem Druckunterschied?'],
+      ['壓力差乘面積得 20 N，向上。', 'Der Druckunterschied multipliziert mit der Fläche ergibt eine nach oben gerichtete Kraft von 20 N.'],
+      ['觀念判斷 把全浸沒的方柱再往下移，浮力會變大嗎？', 'Verständnisfrage: Nimmt die Auftriebskraft zu, wenn man den vollständig eingetauchten Quader tiefer ins Wasser bewegt?'],
+      ['在密度均勻的水中，兩底壓力同步增加，壓力差不變。', 'In Wasser mit gleichmäßiger Dichte nimmt der Druck an beiden Seiten um denselben Betrag zu. Der Druckunterschied bleibt konstant.'],
+      ['第三階：公式推導', 'Schritt 3 · Herleitung der Formel'],
+      ['推導起點設想把浸入水中的那部分物體換成相同形狀、體積的原流體。', 'Ausgangspunkt: Stell dir vor, du ersetzt den eingetauchten Teil des Körpers durch ein gleich geformtes Volumen des umgebenden Fluids.'],
+      ['純代數推導', 'Algebraische Herleitung'],
+      ['文字解釋', 'Erklärung in Worten'],
+      ['流體靜止時，這份替代流體的重量 {0} 向下，周圍流體的壓力合力必等大向上，使它平衡。', 'Im ruhenden Fluid wirkt die Gewichtskraft {0} des gedachten Fluidvolumens nach unten. Die resultierende Druckkraft des umgebenden Fluids ist gleich groß und wirkt nach oben. So bleibt das Fluidvolumen im Gleichgewicht.'],
+      ['換回物體，相同深度的流體壓力和接觸表面形狀均相同，周圍給它的壓力合力也相同。', 'Setzt man den Körper wieder ein, bleiben der Fluiddruck in der jeweiligen Tiefe und die Form der Kontaktfläche gleich. Damit bleibt auch die resultierende Druckkraft des umgebenden Fluids gleich.'],
+      ['因此浮力 {0}，方向向上。只有浸沒部分才算入 {1}。', 'Die Auftriebskraft {0} wirkt daher nach oben. Für {1} zählt nur der eingetauchte Teil des Körpers.'],
+      ['看例題與演算', 'Beispiel und Rechnung anzeigen'],
+      ['將體積 {0} 的物塊完全浸入淡水。{1}，取 {2}，浮力大小為 {3}，方向向上。', 'Tauche einen Körper mit dem Volumen {0} vollständig in Süßwasser ein. Es gilt {1}, und für die Rechnung verwenden wir {2}. Die Auftriebskraft beträgt {3} und wirkt nach oben.'],
+      ['原卡補充', 'Ergänzung zur Formelkarte'],
+      ['考慮截面積 {0} 的直立方柱，上下表面深度相差 {1}。 上下壓力差 {2}。 向上合力 {3}{4}{5}{6}，即排開液體的重量。', 'Betrachte einen senkrechten Quader mit der Querschnittsfläche {0}. Der Tiefenunterschied zwischen seiner Ober- und Unterseite beträgt {1}. Der Druckunterschied ist {2}. Die resultierende Kraft nach oben {3}{4}{5}{6} entspricht der Gewichtskraft der verdrängten Flüssigkeit.'],
+      ['第四階：正式定義與適用範圍', 'Schritt 4 · Formale Definition und Geltungsbereich'],
+      ['流體靜力學中浸沒物體所受淨向上浮力等於排開流體所受重力之阿基米德定律。', 'In der Hydrostatik besagt das archimedische Prinzip: Die nach oben gerichtete Auftriebskraft auf einen eingetauchten Körper entspricht der Gewichtskraft des verdrängten Fluids.'],
+      ['🎛️ 互動模擬：浮體與沉體密度實驗', 'Interaktive Simulation · Schwimmen und Sinken bei unterschiedlicher Dichte']
+    ].map(([source, translated]) => [withFormulaTokens(source), withFormulaTokens(translated)]));
+    const buoyancyDerivation = new Map([
+      [
+        '流體靜止時，這份替代流體的重量 {0} 向下，周圍流體的壓力合力必等大向上，使它平衡。',
+        {
+          en: 'In a fluid at rest, the weight {0} of this imagined volume of fluid acts downward. The net pressure force from the surrounding fluid acts upward with the same magnitude, keeping that volume in equilibrium.',
+          fr: 'Dans un fluide au repos, le poids {0} de ce volume de fluide imaginaire est dirigé vers le bas. La résultante des forces de pression du fluide environnant a la même intensité et est dirigée vers le haut, ce qui maintient ce volume à l’équilibre.',
+          es: 'En un fluido en reposo, el peso {0} de este volumen imaginario de fluido actúa hacia abajo. La fuerza neta debida a la presión del fluido circundante tiene la misma magnitud y actúa hacia arriba, lo que mantiene ese volumen en equilibrio.'
+        }
+      ],
+      [
+        '換回物體，相同深度的流體壓力和接觸表面形狀均相同，周圍給它的壓力合力也相同。',
+        {
+          en: 'When the object is put back, the fluid pressure at each depth and the shape of the contact surface are the same. The net pressure force from the surrounding fluid therefore remains the same.',
+          fr: 'Lorsque l’on remet l’objet en place, la pression du fluide à chaque profondeur et la forme de la surface de contact restent les mêmes. La résultante des forces de pression exercées par le fluide environnant est donc identique.',
+          es: 'Al volver a colocar el objeto, la presión del fluido a cada profundidad y la forma de la superficie de contacto siguen siendo las mismas. Por tanto, la fuerza neta debida a la presión del fluido circundante tampoco cambia.'
+        }
+      ],
+      [
+        '因此浮力 {0}，方向向上。只有浸沒部分才算入 {1}。',
+        {
+          en: 'The buoyant force {0} therefore acts upward. Only the submerged part of the object contributes to {1}.',
+          fr: 'La poussée d’Archimède {0} est donc dirigée vers le haut. Seule la partie immergée de l’objet est prise en compte dans {1}.',
+          es: 'Por tanto, el empuje {0} actúa hacia arriba. Solo la parte sumergida del objeto se tiene en cuenta al calcular {1}.'
+        }
+      ]
+    ].map(([source, translations]) => [withFormulaTokens(source), translations]));
+
+    function withFormulaTokens(text) {
+      return text.replace(/\{(\d+)\}/g, '\uE000$1\uE001');
+    }
+
+    function reviewedTranslation(source, language) {
+      if (language === 'de') return buoyancyGerman.get(source);
+      const translation = buoyancyDerivation.get(source)?.[targetCodes[language]];
+      return translation && englishVariant(withFormulaTokens(translation), language);
+    }
+
     const engines = new Map();
     const machineCells = new Map();
     const results = new Map();
@@ -20272,13 +20373,21 @@ END OF TERMS AND CONDITIONS
           let translated = results.get(key);
           if (translated === undefined) {
             try {
-              translated = await translateText(state.engine, job.passage.text, job.language, withFormulaPlaceholders);
+              const {text} = job.passage;
+              translated = await translateText(state.engine, text, job.language, withFormulaPlaceholders);
+              // Some language models alter the markers. Retry with fewer protected spans and a different marker.
+              if (!translated || han.test(translated)) {
+                translated = await translateText(state.engine, text, job.language, withNotationOnly, alternateMarkers);
+              }
             } catch {
               translated = '';
             }
-            if (translated && han.test(translated)) translated = '';
-            if (results.size >= 1000) results.delete(results.keys().next().value);
-            results.set(key, translated);
+            if (translated && !han.test(translated)) {
+              if (results.size >= 1000) results.delete(results.keys().next().value);
+              results.set(key, translated);
+            } else {
+              translated = '';
+            }
           }
           state.queue.delete(target);
           finishCell(target, job, translated);
@@ -20299,7 +20408,8 @@ END OF TERMS AND CONDITIONS
         const source = passage.text;
         const hasWords = han.test(source);
         const translated = language === simplifiedLocale ? simplified(source) :
-          language === originalLocale || !hasWords ? source : fixedTranslation(source, true, language);
+          language === originalLocale || !hasWords ? source :
+          reviewedTranslation(source, language) || fixedTranslation(source, true, language);
         showText(cell, passage, translated || source, language, !translated);
         if (!translated && source.length <= 2000) {
           const state = pack(targetCodes[language]);
