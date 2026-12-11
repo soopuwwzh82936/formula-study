@@ -1622,7 +1622,22 @@ button.further-reading-link:is(:hover, :focus-visible),
   .study-comparison-cell + .study-comparison-cell { border-inline-start:1px solid #cbdad7; }
   .study-comparison-cell math { max-width:100%; }
   .study-comparison-math { display:inline-flex; max-width:100%; overflow-x:auto; overflow-y:hidden; padding-block:.12em; vertical-align:middle; }
-  .study-comparison-cell-label { display:block; font-size:.76em; font-weight:650; color:#425e65; }
+  .study-comparison-columns { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); margin-top:.7rem; }
+  .study-comparison-column { min-width:0; padding:.45rem .65rem; background:#e3eeeb; color:#274b48; font-size:.85em; font-weight:700; }
+  .study-comparison-column + .study-comparison-column { border-inline-start:1px solid #cbdad7; background:#dcece7; }
+  .study-comparison-column small { display:none; margin-inline-start:.5em; font-weight:500; }
+  #study-comparison-reader:has([data-fallback-column="1"]) .study-comparison-column:first-child small,
+  #study-comparison-reader:has([data-fallback-column="2"]) .study-comparison-column:last-child small { display:inline; }
+  .study-comparison-graphic { margin:.6rem 0; padding:.5rem; border:1px solid #cbdad7; background:white; }
+  .study-comparison-graphic svg { display:block; width:100%; max-width:32rem; height:auto; margin-inline:auto; }
+  .study-comparison-table { max-width:100%; overflow-x:auto; margin:.6rem 0; }
+  .study-comparison-table table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; background:white; }
+  .study-comparison-table :is(th,td) { border:1px solid #cbdad7; padding:.38rem .55rem; text-align:start; }
+  .study-comparison-table th { background:#e8f1ee; }
+  .study-comparison-table caption { text-align:start; }
+  .study-comparison-table .study-comparison-row { display:block; border:0; margin:0; }
+  .study-comparison-table .study-comparison-cell { padding:0; }
+  .study-comparison-table .study-comparison-cell + .study-comparison-cell { border:0; color:#385853; background:transparent; }
   .study-comparison-heading { font-weight:700; }
   #study-comparison-reader details { padding:.3rem 0; margin:.2rem 0; }
   #study-comparison-reader summary { padding-inline:.35rem; cursor:pointer; }
@@ -20279,11 +20294,12 @@ END OF TERMS AND CONDITIONS
     reader.id = 'study-comparison-reader';
     reader.setAttribute('translate', 'no');
     reader.setAttribute('aria-labelledby', 'study-comparison-title');
-    reader.innerHTML = '<div class="study-comparison-toolbar"><h2 id="study-comparison-title" tabindex="-1"></h2><button class="chip-btn" type="button"></button></div><p class="study-comparison-note"></p><div class="study-comparison-engines" role="status"></div><div class="study-comparison-rows"></div>';
+    reader.innerHTML = '<div class="study-comparison-toolbar"><h2 id="study-comparison-title" tabindex="-1"></h2><button class="chip-btn" type="button"></button></div><p class="study-comparison-note"></p><div class="study-comparison-engines" role="status"></div><div class="study-comparison-columns"></div><div class="study-comparison-rows"></div>';
     const heading = reader.querySelector('h2');
     const returnButton = reader.querySelector('button');
     const note = reader.querySelector('p');
     const enginePanel = reader.querySelector('.study-comparison-engines');
+    const columns = reader.querySelector('.study-comparison-columns');
     const rows = reader.querySelector('.study-comparison-rows');
     const textbookView = document.getElementById('textbook-view');
     const textbookReader = document.getElementById('tb-reader');
@@ -20623,7 +20639,7 @@ END OF TERMS AND CONDITIONS
       }
 
       function cellText(cell) {
-        return Array.from(cell.childNodes).slice(1).map(node => node.textContent).join('');
+        return cell.textContent;
       }
 
       const contextMeanings = {
@@ -20675,7 +20691,7 @@ END OF TERMS AND CONDITIONS
 
       function textOffset(cell, point) {
         const range = document.createRange();
-        range.setStartAfter(cell.firstChild);
+        range.setStart(cell,0);
         range.setEnd(point.node,point.offset);
         return range.toString().length;
       }
@@ -21115,12 +21131,13 @@ END OF TERMS AND CONDITIONS
     function showText(cell, passage, text, language, isFallback = false) {
       cell.replaceChildren();
       cell.lang = isFallback ? originalLocale : language;
-      const label = document.createElement('small');
-      label.className = 'study-comparison-cell-label';
-      label.textContent = languageNames.get(language);
-      if (isFallback) label.append(' · ', words()[10]);
-      label.lang = locale;
-      cell.append(label);
+      if (isFallback) {
+        cell.dataset.fallbackColumn = cell.previousElementSibling ? '2' : '1';
+        cell.setAttribute('aria-description',words()[10]);
+      } else {
+        cell.removeAttribute('data-fallback-column');
+        cell.removeAttribute('aria-description');
+      }
       let end = 0;
       for (const match of text.matchAll(formulaToken)) {
         wordStudy.append(cell, text.slice(end, match.index), cell.lang);
@@ -21146,7 +21163,10 @@ END OF TERMS AND CONDITIONS
           return;
         }
         if (node.nodeType !== Node.ELEMENT_NODE || node.matches(skipped)) return;
-        if (node.matches('svg,img,canvas')) {
+        if (node.matches('table')) {
+          flush(output,heading);
+          output.push({table:node});
+        } else if (node.matches('svg,img,canvas')) {
           if (node.closest('button')) return;
           const description = sourceValue(node, 'aria-label', node.getAttribute('aria-label')) ||
             sourceValue(node, 'alt', node.getAttribute('alt'));
@@ -21157,7 +21177,14 @@ END OF TERMS AND CONDITIONS
             text = caption;
             flush(output);
           }
-          for (const label of node.querySelectorAll('text,desc')) walk(label, output);
+          if (node.matches('svg') && node.hasAttribute('viewBox')) {
+            flush(output,heading);
+            output.push({graphic:node});
+          }
+          for (const label of node.querySelectorAll('text,desc')) {
+            if (!/[\p{L}]/u.test(sourceText(label))) continue;
+            walk(label,output);
+          }
         } else if (node.matches('math,sub,sup')) {
           text += '\uE000' + math.length + '\uE001';
           math.push(node);
@@ -21346,8 +21373,42 @@ END OF TERMS AND CONDITIONS
       return entry;
     }
 
+    function comparisonGraphic(source) {
+      const wrapper = document.createElement('div');
+      wrapper.className = 'study-comparison-graphic';
+      // Retain the graph's plot styles when it came from a formula figure.
+      if (source.closest('.formula-visual')) wrapper.classList.add('formula-visual','fv-chart','fv-plot');
+      const svg = source.cloneNode(true);
+      svg.removeAttribute('id');
+      svg.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'));
+      wrapper.append(svg);
+      return wrapper;
+    }
+
+    function comparisonTable(source, languages) {
+      const wrapper = document.createElement('div');
+      wrapper.className = 'study-comparison-table';
+      const table = source.cloneNode(true);
+      table.removeAttribute('id');
+      table.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'));
+      const selector = 'caption,th,td';
+      const originals = source.querySelectorAll(selector);
+      table.querySelectorAll(selector).forEach((cell,index) => {
+        const parts = passages(originals[index]);
+        if (!parts.length || parts.some(part => !part.text) || !parts.some(part => han.test(part.text))) return;
+        cell.replaceChildren(...parts.map(part => row(part,languages)));
+      });
+      wrapper.append(table);
+      return wrapper;
+    }
+
     function* passageRows(parent, content, languages) {
       for (const passage of content) {
+        if (passage.graphic || passage.table) {
+          parent.append(passage.graphic ? comparisonGraphic(passage.graphic) : comparisonTable(passage.table,languages));
+          yield;
+          continue;
+        }
         if (!passage.details) {
           parent.append(row(passage, languages));
           yield;
@@ -21393,8 +21454,19 @@ END OF TERMS AND CONDITIONS
       heading.textContent = words()[0];
       wordStudy.refresh();
       returnButton.textContent = words()[4];
+      const languages = pair();
+      columns.replaceChildren(...languages.map(language => {
+        const column = document.createElement('div');
+        column.className = 'study-comparison-column';
+        const name = document.createElement('span');
+        name.textContent = languageNames.get(language);
+        const fallback = document.createElement('small');
+        fallback.textContent = words()[10];
+        column.append(name,fallback);
+        return column;
+      }));
       rows.replaceChildren();
-      renderRows(passageRows(rows, content, pair()));
+      renderRows(passageRows(rows, content, languages));
       drawEngines();
     }
 
