@@ -1604,61 +1604,44 @@ button.further-reading-link:is(:hover, :focus-visible),
   #study-comparison-route, #study-comparison-open { grid-column:1/-1; margin:.2rem 0 0; }
   .study-language-panel #study-comparison-open:not([hidden]) { display:block; }
   #study-comparison-reader {
-    margin:0 0 1.4rem; padding:clamp(.65rem,2vw,1.25rem); scroll-margin-top:1rem;
-    border:1px solid #9db4b1; border-radius:.55rem; background:#f7fbfa; color:#162c30;
-    min-width:0; max-width:100%; overflow-wrap:anywhere; text-align:start;
+    margin:0 0 .85rem; padding:0 0 .45rem; scroll-margin-top:1rem;
+    min-width:0; max-width:100%; overflow-wrap:anywhere; text-align:start; color:#183130;
   }
-  #study-comparison-reader h2 { margin:0 0 .45rem; font-size:1.25em; color:#183c39; }
-  .study-comparison-toolbar, .study-comparison-engines { display:flex; flex-wrap:wrap; gap:.5rem .85rem; align-items:center; }
+  #study-comparison-reader h2 { margin:0; font-size:1.04em; color:#183c39; }
+  .study-comparison-toolbar, .study-comparison-engines { display:flex; flex-wrap:wrap; gap:.45rem .8rem; align-items:center; }
   .study-comparison-toolbar { justify-content:space-between; }
   .study-comparison-toolbar button { min-height:44px; }
   .study-comparison-engine { margin:.25rem 0; }
   .study-comparison-engine :is(button,small) { margin-inline-end:.45rem; }
   .study-comparison-engine :is(button,a) { display:inline-flex; min-height:44px; align-items:center; }
-  .study-comparison-note { margin:.35rem 0; color:#4e6268; font-size:.88em; }
-  .study-comparison-row { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); border-top:1px solid #cbdad7; }
-  .study-comparison-row:first-child { margin-top:.4rem; }
-  .study-comparison-cell { display:block; min-width:0; padding:.55rem .65rem; line-height:1.6; }
-  .study-comparison-cell + .study-comparison-cell { border-inline-start:1px solid #cbdad7; }
+  .study-comparison-note, .study-word-hint { display:block; margin:.2rem 0; color:#4e6268; font-size:.85em; }
+  #study-comparison-reader [hidden] { display:none !important; }
+  .study-comparison-page { --study-compare-columns:minmax(0,3fr) minmax(0,2fr); }
+  .study-comparison-columns, .study-comparison-row { display:grid; grid-template-columns:var(--study-compare-columns); min-width:0; }
+  .study-comparison-columns { margin-top:.65rem; border-block:1px solid #c8dcd4; }
+  .study-comparison-column { min-width:0; padding:.45rem .7rem; background:#e6f0ea; color:#244b42; font-size:.83em; font-weight:700; }
+  .study-comparison-column + .study-comparison-column { border-inline-start:1px solid #c8dcd4; }
+  .study-comparison-column small { display:none; margin-inline-start:.5em; font-weight:500; }
+  .study-comparison-page:has([data-fallback-column="1"]) .study-comparison-column:first-child small,
+  .study-comparison-page:has([data-fallback-column="2"]) .study-comparison-column:last-child small { display:inline; }
+  .study-comparison-cell { display:block; min-width:0; overflow-wrap:anywhere; padding-block:.3em; padding-inline-end:.75rem; }
+  .study-comparison-cell + .study-comparison-cell { border-inline-start:1px solid #d5e1db; padding-inline:.75rem .25rem; color:#3f5752; }
   .study-comparison-cell math { max-width:100%; }
   .study-comparison-math { display:inline-flex; max-width:100%; overflow-x:auto; overflow-y:hidden; padding-block:.12em; vertical-align:middle; }
-  .study-comparison-columns { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); margin-top:.7rem; }
-  .study-comparison-column { min-width:0; padding:.45rem .65rem; background:#e3eeeb; color:#274b48; font-size:.85em; font-weight:700; }
-  .study-comparison-column + .study-comparison-column { border-inline-start:1px solid #cbdad7; background:#dcece7; }
-  .study-comparison-column small { display:none; margin-inline-start:.5em; font-weight:500; }
-  #study-comparison-reader:has([data-fallback-column="1"]) .study-comparison-column:first-child small,
-  #study-comparison-reader:has([data-fallback-column="2"]) .study-comparison-column:last-child small { display:inline; }
-  .study-comparison-graphic { margin:.6rem 0; padding:.5rem; border:1px solid #cbdad7; background:white; }
-  .study-comparison-graphic svg { display:block; width:100%; max-width:32rem; height:auto; margin-inline:auto; }
-  .study-comparison-table { max-width:100%; overflow-x:auto; margin:.6rem 0; }
-  .study-comparison-table table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; background:white; }
-  .study-comparison-table :is(th,td) { border:1px solid #cbdad7; padding:.38rem .55rem; text-align:start; }
-  .study-comparison-table th { background:#e8f1ee; }
-  .study-comparison-table caption { text-align:start; }
-  .study-comparison-table .study-comparison-row { display:block; border:0; margin:0; }
-  .study-comparison-table .study-comparison-cell { padding:0; }
-  .study-comparison-table .study-comparison-cell + .study-comparison-cell { border:0; color:#385853; background:transparent; }
-  .study-comparison-heading { font-weight:700; }
-  #study-comparison-reader details { padding:.3rem 0; margin:.2rem 0; }
-  #study-comparison-reader summary { padding-inline:.35rem; cursor:pointer; }
-  #study-comparison-reader summary > .study-comparison-row { margin-top:0; }
+  .study-comparison-reading-links { grid-column:1/-1; display:flex; flex-wrap:wrap; gap:.3em .85em; margin:.2em 0; font-size:.88em; }
+  :is(.study-comparison-page :is(h1,.def-name,.read-head h3),#detail-content.study-comparison-page > h2) > .study-comparison-row { grid-template-columns:minmax(0,1fr); }
+  :is(.study-comparison-page :is(h1,.def-name,.read-head h3),#detail-content.study-comparison-page > h2) > .study-comparison-row > .study-comparison-cell { padding:.09em 0; border:0; }
+  :is(.study-comparison-page :is(h1,.def-name,.read-head h3),#detail-content.study-comparison-page > h2) > .study-comparison-row > .study-comparison-cell + .study-comparison-cell { font-size:.73em; background:transparent; }
+  .study-comparison-page :is(th,td,.formula-label) > .study-comparison-row { grid-template-columns:minmax(0,1fr); }
+  .study-comparison-page :is(th,td,.formula-label) > .study-comparison-row > .study-comparison-cell { border:0; padding:0; }
+  .study-comparison-page .fv-plot { margin-inline:auto; }
+  .study-comparison-page .fv-table { max-width:100%; }
+  .study-comparison-page .study-word { cursor:pointer; text-decoration:underline dotted #5e8581; text-underline-offset:.18em; }
+  .study-comparison-page .study-word:hover { background:#e1eeeb; text-decoration-style:solid; }
   @media(max-width:720px) {
     .study-comparison-row { grid-template-columns:minmax(0,1fr); }
-    .study-comparison-cell + .study-comparison-cell { border-inline-start:0; background:#e9f3f0; }
-  }
-  #study-comparison-reader .study-word {
-    cursor:pointer;
-    text-decoration:underline dotted #5e8581;
-    text-underline-offset:.18em;
-  }
-  #study-comparison-reader .study-word:hover {
-    background:#e1eeeb;
-    text-decoration-style:solid;
-  }
-  .study-word-hint {
-    display:block;
-    margin:.45rem 0;
-    color:#456464;
+    .study-comparison-cell + .study-comparison-cell { border-inline-start:2px solid #d5e1db; padding-inline-start:.55rem; background:#f3f8f5; }
+    .study-comparison-page :is(h1,.def-name,.read-head h3,th,td) > .study-comparison-row > .study-comparison-cell + .study-comparison-cell { background:transparent; }
   }
   #study-word-dialog {
     position:fixed;
@@ -20294,13 +20277,12 @@ END OF TERMS AND CONDITIONS
     reader.id = 'study-comparison-reader';
     reader.setAttribute('translate', 'no');
     reader.setAttribute('aria-labelledby', 'study-comparison-title');
-    reader.innerHTML = '<div class="study-comparison-toolbar"><h2 id="study-comparison-title" tabindex="-1"></h2><button class="chip-btn" type="button"></button></div><p class="study-comparison-note"></p><div class="study-comparison-engines" role="status"></div><div class="study-comparison-columns"></div><div class="study-comparison-rows"></div>';
+    reader.innerHTML = '<div class="study-comparison-toolbar"><h2 id="study-comparison-title" tabindex="-1"></h2><button class="chip-btn" type="button"></button></div><p class="study-comparison-note"></p><div class="study-comparison-engines" role="status"></div><div class="study-comparison-columns"></div>';
     const heading = reader.querySelector('h2');
     const returnButton = reader.querySelector('button');
     const note = reader.querySelector('p');
     const enginePanel = reader.querySelector('.study-comparison-engines');
     const columns = reader.querySelector('.study-comparison-columns');
-    const rows = reader.querySelector('.study-comparison-rows');
     const textbookView = document.getElementById('textbook-view');
     const textbookReader = document.getElementById('tb-reader');
     const detailView = document.getElementById('detail-view');
@@ -20376,6 +20358,17 @@ END OF TERMS AND CONDITIONS
       ['🎛️ 互動模擬：浮體與沉體密度實驗', 'Interaktive Simulation · Schwimmen und Sinken bei unterschiedlicher Dichte']
     ].map(([source, translated]) => [withFormulaTokens(source), withFormulaTokens(translated)]));
     const buoyancyDerivation = new Map([
+      ["阿基米德浮力原理 國二", {"en": "Archimedes’ principle · Grade 8"}],
+      ["阿基米德浮力原理", {"en": "Archimedes’ principle"}],
+      ["觀念怎麼接起來 · 熱、流體與氣體", {"en": "Connecting the ideas · Heat, fluids and gases"}],
+      ["液體會把壓力作用在物體各個表面。浸水物體下方比上方深，受到的壓力也較大。把各面的力相加，就得到向上的浮力。", {"en": "A liquid exerts pressure on every surface of an object. The bottom of a submerged object is deeper than the top, so the pressure is greater there. Adding the forces on all surfaces as vectors gives the upward buoyant force."}],
+      ["接續的觀念 · 固體壓力與液壓傳遞", {"en": "Previous concepts · Pressure in solids and transmission of fluid pressure"}],
+      ["浮力大小", {"en": "Magnitude of the buoyant force"}],
+      ["怎麼讀用液體的密度乘以重力加速度，再乘排開的液體體積。部分浸入時只算浸入的體積。", {"en": "How to read the formula: multiply the liquid density by gravitational acceleration and by the volume of liquid displaced. For a partly submerged object, use only its submerged volume."}],
+      ["使用前確認使用排開流體的體積和流體密度；部分浸入時只算浸入部分。", {"en": "Before using the formula, check the volume of displaced fluid and the fluid density. If the object is partly submerged, include only the submerged portion."}],
+      ["圖表示例變化曲線", {"en": "Example graph"}],
+      ["排水量（L）", {"en": "Displaced water volume (L)"}],
+      ["浮力（N）", {"en": "Buoyant force (N)"}],
       [
         '流體靜止時，這份替代流體的重量 {0} 向下，周圍流體的壓力合力必等大向上，使它平衡。',
         {
@@ -20415,7 +20408,6 @@ END OF TERMS AND CONDITIONS
     const engines = new Map();
     const machineCells = new Map();
     const results = new Map();
-    const opened = new WeakMap();
     let activeSource;
     let frameId;
     let rowFrameId;
@@ -20819,7 +20811,7 @@ END OF TERMS AND CONDITIONS
         if (!selection || selection.isCollapsed) return;
         const cell = selection.anchorNode?.parentElement?.closest('.study-comparison-cell');
         const text = selection.toString().trim();
-        if (cell && reader.contains(cell) && cell.contains(selection.focusNode) && text.length <= 80 && /\p{L}/u.test(text)) {
+        if (cell && activeSource?.contains(cell) && cell.contains(selection.focusNode) && text.length <= 80 && /\p{L}/u.test(text)) {
           const selected = selection.getRangeAt(0);
           const point = {node:selected.startContainer,offset:selected.startOffset};
           const leading = selection.toString().length - selection.toString().trimStart().length;
@@ -20831,7 +20823,7 @@ END OF TERMS AND CONDITIONS
         const caret = document.caretPositionFromPoint ? document.caretPositionFromPoint(event.clientX,event.clientY) :
           document.caretRangeFromPoint?.(event.clientX,event.clientY);
         const node = caret?.offsetNode || caret?.startContainer;
-        if (node?.nodeType !== Node.TEXT_NODE || !cell.contains(node) || node.parentElement.closest('small,math,sub,sup')) return;
+        if (node?.nodeType !== Node.TEXT_NODE || !cell.contains(node) || node.parentElement.closest('math,sub,sup')) return;
         const offset = Math.min(caret.offset ?? caret.startOffset, node.length - 1);
         const language = cell.lang;
         if (!('Segmenter' in Intl)) {
@@ -21106,9 +21098,9 @@ END OF TERMS AND CONDITIONS
         const selection = selectedPhrase();
         open(selection?.text || '',selection?.cell,selection?.point);
       });
-      rows.addEventListener('click',event => {
+      document.addEventListener('click',event => {
         const cell = event.target.closest('.study-comparison-cell');
-        if (!cell || event.target.closest('small,math,sub,sup')) return;
+        if (!cell || !activeSource?.contains(cell) || event.target.closest('a,button,math,sub,sup')) return;
         const selection = selectedPhrase();
         const marked = event.target.closest('[data-study-word]');
         const word = selection || (marked ?
@@ -21147,71 +21139,25 @@ END OF TERMS AND CONDITIONS
       wordStudy.append(cell,text.slice(end),cell.lang);
     }
 
-    function passages(root) {
-      const result = [];
+    function readingText(root) {
       let text = '';
-      let math = [];
-      function flush(output, heading = false) {
-        const clean = text.replace(/\s+/gu, ' ').trim();
-        if (clean) output.push({text:clean, math, heading});
-        text = '';
-        math = [];
-      }
-      function walk(node, output, heading = false) {
+      const math = [];
+      function walk(node) {
         if (node.nodeType === Node.TEXT_NODE) {
           text += sourceText(node);
-          return;
-        }
-        if (node.nodeType !== Node.ELEMENT_NODE || node.matches(skipped)) return;
-        if (node.matches('table')) {
-          flush(output,heading);
-          output.push({table:node});
-        } else if (node.matches('svg,img,canvas')) {
-          if (node.closest('button')) return;
-          const description = sourceValue(node, 'aria-label', node.getAttribute('aria-label')) ||
-            sourceValue(node, 'alt', node.getAttribute('alt'));
-          const title = node.querySelector(':scope > title');
-          const caption = description || (title && sourceText(title));
-          if (caption) {
-            flush(output, heading);
-            text = caption;
-            flush(output);
+        } else if (node.nodeType === Node.ELEMENT_NODE && !node.matches(skipped)) {
+          if (node.matches('math,sub,sup')) {
+            text += '\uE000' + math.length + '\uE001';
+            math.push(node);
+          } else if (node.tagName === 'BR') {
+            text += ' ';
+          } else {
+            for (const child of node.childNodes) walk(child);
           }
-          if (node.matches('svg') && node.hasAttribute('viewBox')) {
-            flush(output,heading);
-            output.push({graphic:node});
-          }
-          for (const label of node.querySelectorAll('text,desc')) {
-            if (!/[\p{L}]/u.test(sourceText(label))) continue;
-            walk(label,output);
-          }
-        } else if (node.matches('math,sub,sup')) {
-          text += '\uE000' + math.length + '\uE001';
-          math.push(node);
-        } else if (node.tagName === 'BR') {
-          text += ' ';
-        } else if (node.tagName === 'DETAILS') {
-          flush(output, heading);
-          const summary = node.querySelector(':scope > summary');
-          if (!summary) return;
-          const title = [];
-          const children = [];
-          walk(summary, title, true);
-          for (const child of node.childNodes) if (child !== summary) walk(child, children);
-          flush(children);
-          if (title.length && children.length) output.push({title, children, details:node});
-          else output.push(...title, ...children);
-        } else {
-          const block = node.matches(blocks + ',button,label,legend,text,desc');
-          const sectionHeading = heading || /^H[1-6]$/.test(node.tagName);
-          if (block) flush(output, heading);
-          for (const child of node.childNodes) walk(child, output, sectionHeading);
-          if (block) flush(output, sectionHeading);
         }
       }
-      for (const child of root.childNodes) walk(child, result);
-      flush(result);
-      return result;
+      for (const child of root.childNodes) walk(child);
+      return {text:text.replace(/\s+/gu,' ').trim(),math};
     }
 
     function pack(code) {
@@ -21348,15 +21294,19 @@ END OF TERMS AND CONDITIONS
       }
     }
 
-    function row(passage, languages) {
+    function comparisonRow(passage, languages, originalColumn) {
       const entry = document.createElement('span');
       entry.className = 'study-comparison-row';
+      entry.setAttribute('translate','no');
       wordStudy.rememberRow(entry,passage.text);
-      if (passage.heading) entry.classList.add('study-comparison-heading');
-      for (const language of languages) {
+      for (const [index,language] of languages.entries()) {
         const cell = document.createElement('span');
         cell.className = 'study-comparison-cell';
         entry.append(cell);
+        if (index === originalColumn) {
+          cell.lang = language;
+          continue;
+        }
         const source = passage.text;
         const hasWords = han.test(source);
         const translated = language === simplifiedLocale ? simplified(source) :
@@ -21373,65 +21323,111 @@ END OF TERMS AND CONDITIONS
       return entry;
     }
 
-    function comparisonGraphic(source) {
-      const wrapper = document.createElement('div');
-      wrapper.className = 'study-comparison-graphic';
-      // Retain the graph's plot styles when it came from a formula figure.
-      if (source.closest('.formula-visual')) wrapper.classList.add('formula-visual','fv-chart','fv-plot');
-      const svg = source.cloneNode(true);
-      svg.removeAttribute('id');
-      svg.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'));
-      wrapper.append(svg);
-      return wrapper;
-    }
+    const readingBlock = 'h1,h2,h3,h4,h5,h6,p,summary,figcaption,caption,dt,dd,li,th,td,blockquote,.fv-x,.fv-y,.formula-label,.read-kicker,.topic-source,.topic-bridge > strong,.tb-chapter-question > strong';
+    const nativeBoundary = skipped + ',svg,canvas,img,math,button,select,input,textarea,.sim-box,[role="status"]';
+    const structuralDescendant = blocks + ',details,svg,canvas,img,button,select,input,textarea,a[role="button"]';
+    const installedRows = [];
 
-    function comparisonTable(source, languages) {
-      const wrapper = document.createElement('div');
-      wrapper.className = 'study-comparison-table';
-      const table = source.cloneNode(true);
-      table.removeAttribute('id');
-      table.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'));
-      const selector = 'caption,th,td';
-      const originals = source.querySelectorAll(selector);
-      table.querySelectorAll(selector).forEach((cell,index) => {
-        const parts = passages(originals[index]);
-        if (!parts.length || parts.some(part => !part.text) || !parts.some(part => han.test(part.text))) return;
-        cell.replaceChildren(...parts.map(part => row(part,languages)));
-      });
-      wrapper.append(table);
-      return wrapper;
-    }
-
-    function* passageRows(parent, content, languages) {
-      for (const passage of content) {
-        if (passage.graphic || passage.table) {
-          parent.append(passage.graphic ? comparisonGraphic(passage.graphic) : comparisonTable(passage.table,languages));
-          yield;
-          continue;
-        }
-        if (!passage.details) {
-          parent.append(row(passage, languages));
-          yield;
-          continue;
-        }
-        const details = document.createElement('details');
-        const summary = document.createElement('summary');
-        details.open = opened.get(passage.details) ?? passage.details.open;
-        details.addEventListener('toggle', () => opened.set(passage.details, details.open));
-        details.append(summary);
-        parent.append(details);
-        yield* passageRows(summary, passage.title, languages);
-        yield* passageRows(details, passage.children, languages);
+    function originalWords(cell) {
+      const walker = document.createTreeWalker(cell,NodeFilter.SHOW_TEXT);
+      const texts = [];
+      while (walker.nextNode()) {
+        const node = walker.currentNode;
+        if (!node.parentElement.closest('a,math,sub,sup,button,[aria-hidden="true"]') && /\p{L}/u.test(node.data)) texts.push(node);
       }
+      const decorated = [];
+      for (const original of texts) {
+        const formatted = document.createDocumentFragment();
+        wordStudy.append(formatted,original.data,originalLocale);
+        if (!formatted.childElementCount) continue;
+        const wrapper = document.createElement('span');
+        wrapper.append(formatted);
+        original.replaceWith(wrapper);
+        decorated.push({wrapper,original});
+      }
+      return decorated;
     }
 
-    function renderRows(iterator) {
+    function* readingPassages(element) {
+      if (element === reader || element.matches(nativeBoundary)) return;
+      if (element.matches(readingBlock) && !element.querySelector(structuralDescendant)) {
+        const passage = readingText(element);
+        if (passage?.text && han.test(passage.text)) yield {element,passage};
+        return;
+      }
+      for (const child of element.children) yield* readingPassages(child);
+    }
+
+    function installRow(element, passage, languages) {
+      const originalColumn = locale === originalLocale ? languages.indexOf(originalLocale) : -1;
+      const row = comparisonRow(passage,languages,originalColumn);
+      const raw = originalColumn < 0 ? document.createElement('span') : row.children[originalColumn];
+      raw.append(...element.childNodes);
+      const decorated = originalColumn < 0 ? [] : originalWords(raw);
+      const linked = [];
+      if (originalColumn < 0) {
+        raw.hidden = true;
+        row.append(raw);
+        const links = Array.from(raw.querySelectorAll('a[href]')).filter(link => link.closest('[hidden]') === raw);
+        if (links.length) {
+          const actions = document.createElement('span');
+          actions.className = 'study-comparison-reading-links';
+          for (const link of links) {
+            const marker = document.createComment('reading link');
+            link.before(marker);
+            actions.append(link);
+            linked.push({marker,link});
+          }
+          row.append(actions);
+        }
+      }
+      element.append(row);
+      installedRows.push({element,row,raw,decorated,linked});
+    }
+
+    function restoreReading() {
+      for (const {element,row,raw,decorated,linked} of installedRows) {
+        if (row.parentNode !== element) continue;
+        for (const {wrapper,original} of decorated) {
+          if (raw.contains(wrapper)) wrapper.replaceWith(original);
+        }
+        for (const {marker,link} of linked) marker.replaceWith(link);
+        row.replaceWith(...raw.childNodes);
+      }
+      installedRows.length = 0;
+    }
+
+    function readingPosition(source) {
+      if (!source || source.getBoundingClientRect().top >= 120) return null;
+      const box = source.getBoundingClientRect();
+      const x = Math.max(0,box.left + Math.min(box.width * .3,160));
+      const hit = document.elementsFromPoint(x,Math.min(innerHeight - 1,160)).find(node => source.contains(node));
+      const element = hit?.closest(readingBlock);
+      return element && source.contains(element) ? {element,top:element.getBoundingClientRect().top} : null;
+    }
+
+    function keepReadingPosition(position) {
+      if (!position?.element.isConnected) return;
+      const change = position.element.getBoundingClientRect().top - position.top;
+      if (Math.abs(change) > 1) window.scrollBy({top:change,behavior:'instant'});
+    }
+
+    function renderRows(iterator, languages, position) {
       rowFrameId = 0;
       const deadline = performance.now() + 6;
+      let next;
       do {
-        if (iterator.next().done) return;
+        next = iterator.next();
+        if (next.done) break;
+        installRow(next.value.element,next.value.passage,languages);
       } while (performance.now() < deadline);
-      rowFrameId = requestAnimationFrame(() => renderRows(iterator));
+      sourceObserver.takeRecords();
+      keepReadingPosition(position);
+      if (!next.done) {
+        const pending = position && (next.value.element === position.element ||
+          next.value.element.compareDocumentPosition(position.element) & Node.DOCUMENT_POSITION_PRECEDING) ? null : position;
+        rowFrameId = requestAnimationFrame(() => renderRows(iterator,languages,pending));
+      }
     }
 
     function draw() {
@@ -21441,15 +21437,21 @@ END OF TERMS AND CONDITIONS
       intersections.disconnect();
       for (const state of engines.values()) state.queue.clear();
       machineCells.clear();
-      activeSource = comparisonSource();
+      const source = comparisonSource();
+      const position = source === activeSource || !enabled.checked ? readingPosition(activeSource) : null;
+      restoreReading();
+      if (activeSource !== source) activeSource?.classList.remove('study-comparison-page');
+      activeSource = source;
       settings();
-      if (!activeSource) {
+      if (!source) {
         wordStudy.close();
         reader.remove();
+        sourceObserver.takeRecords();
+        keepReadingPosition(position);
         return;
       }
-      const content = passages(activeSource);
-      if (reader.parentElement !== activeSource) activeSource.prepend(reader);
+      source.classList.add('study-comparison-page');
+      if (reader.parentElement !== source) source.prepend(reader);
       reader.lang = locale;
       heading.textContent = words()[0];
       wordStudy.refresh();
@@ -21465,8 +21467,7 @@ END OF TERMS AND CONDITIONS
         column.append(name,fallback);
         return column;
       }));
-      rows.replaceChildren();
-      renderRows(passageRows(rows, content, languages));
+      renderRows(readingPassages(source),languages,position);
       drawEngines();
     }
 
@@ -21476,7 +21477,8 @@ END OF TERMS AND CONDITIONS
 
     const sourceObserver = new MutationObserver(changes => {
       if (changes.some(change => {
-        if (reader.contains(change.target)) return false;
+        const element = change.target.nodeType === Node.ELEMENT_NODE ? change.target : change.target.parentElement;
+        if (reader.contains(change.target) || element?.closest('.study-comparison-row,.sim-box,[role="status"]')) return false;
         if (change.attributeName === 'class' && change.target.id !== 'detail-view') {
           const wasHidden = (change.oldValue || '').split(/\s+/).includes('hidden');
           return wasHidden !== change.target.classList.contains('hidden');
@@ -21496,7 +21498,7 @@ END OF TERMS AND CONDITIONS
         const activeContent = id !== 'textbook-view';
         sourceObserver.observe(element, {
           attributes:true,
-          attributeFilter:activeContent ? ['hidden','open','class'] : ['hidden'],
+          attributeFilter:activeContent ? ['hidden','class'] : ['hidden'],
           attributeOldValue:activeContent,
           subtree:activeContent, childList:activeContent, characterData:activeContent
         });
@@ -21504,11 +21506,13 @@ END OF TERMS AND CONDITIONS
     }
 
     returnButton.addEventListener('click', () => {
-      const target = Array.from(activeSource.children).find(element => element !== reader && rendered(element));
-      if (target) {
-        if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
-        target.focus({preventScroll:true});
-        target.scrollIntoView({block:'start'});
+      const source = activeSource;
+      enabled.checked = false;
+      enabled.dispatchEvent(new Event('change'));
+      const focus = source?.querySelector('h1,h2,h3');
+      if (focus) {
+        if (!focus.hasAttribute('tabindex')) focus.tabIndex = -1;
+        focus.focus({preventScroll:true});
       }
     });
     enabled.addEventListener('change', () => {
