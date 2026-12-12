@@ -1783,7 +1783,7 @@ button.further-reading-link:is(:hover, :focus-visible),
       
       <span id="size-feedback" role="status" class="size-feedback"></span>
     </div>
-    <details id="study-language" translate="no" hidden>
+    <details id="study-language" translate="no">
       <summary><span aria-hidden="true">🌐</span> <span id="study-language-name">語言</span></summary>
       <div class="study-language-panel">
         <select id="study-language-select" aria-label="語言">
@@ -20114,7 +20114,6 @@ END OF TERMS AND CONDITIONS
   function drawStatus() {
     const copy = ui[locale];
     const foreign = Boolean(targetCodes[locale]);
-    labels.hidden = false;
     select.value = locale;
     select.setAttribute('aria-label', copy[0]);
     menuName.textContent = copy[0];
@@ -20547,10 +20546,10 @@ END OF TERMS AND CONDITIONS
           }
         }
         const pattern = [...spellings].sort((a,b) => b.length-a.length)
-          .map(word => word.replace(/[.*+?^${}()|[]\\]/g, '\\$&').replace(/'/g, "['’‘]"))
+          .map(word => word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/'/g, "['’‘]"))
           .join('|');
         const matcher = new RegExp(language.startsWith('zh') ? pattern :
-          '(?<![\\p{L}\\p{M}])(?:' + pattern + ')(?![\\p{L}\\p{M}])', 'giu');
+          '(?:^|[^\\p{L}\\p{M}])(' + pattern + ')(?![\\p{L}\\p{M}])', 'giu');
         const result = {entries, matcher};
         lexicons.set(language, result);
         return result;
@@ -20563,17 +20562,19 @@ END OF TERMS AND CONDITIONS
         let segments;
         let end = 0;
         for (const match of text.matchAll(matcher)) {
-          if (chinese && match[0].length === 1) {
+          const term = match[1] ?? match[0];
+          const start = match.index + match[0].length - term.length;
+          if (chinese && term.length === 1) {
             segments ||= segmentWords(text,language);
-            if (segments.containing(match.index)?.segment !== match[0]) continue;
+            if (segments.containing(start)?.segment !== term) continue;
           }
           const word = document.createElement('span');
           word.className = 'study-word';
-          word.dataset.studyWord = match[0];
-          word.textContent = match[0];
-          if (end < match.index) parent.append(text.slice(end, match.index));
+          word.dataset.studyWord = term;
+          word.textContent = term;
+          if (end < start) parent.append(text.slice(end,start));
           parent.append(word);
-          end = match.index + match[0].length;
+          end = start + term.length;
         }
         if (end < text.length) parent.append(text.slice(end));
       }
@@ -20676,11 +20677,14 @@ END OF TERMS AND CONDITIONS
           return Array.from(sentenceSegments.get(language).segment(text));
         }
         let index = 0;
-        return text.split(/(?<=[。！？])|(?<=[.!?])(?=\s)/u).filter(Boolean).map(segment => {
-          const item = {segment,index};
-          index += segment.length;
-          return item;
-        });
+        const parts = [];
+        for (const match of text.matchAll(/[。！？]|[.!?](?=\s)/gu)) {
+          const end = match.index + match[0].length;
+          parts.push({segment:text.slice(index,end),index});
+          index = end;
+        }
+        if (index < text.length) parts.push({segment:text.slice(index),index});
+        return parts;
       }
 
       function textOffset(cell, point) {
@@ -20722,7 +20726,7 @@ END OF TERMS AND CONDITIONS
           return 'Segmenter' in Intl && Array.from(segmentWords(value,language)).some(item => item.segment === form);
         }
         const literal = form.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
-        return new RegExp('(?<![\\p{L}\\p{M}])' + literal + '(?![\\p{L}\\p{M}])','u').test(value);
+        return new RegExp('(?:^|[^\\p{L}\\p{M}])' + literal + '(?![\\p{L}\\p{M}])','u').test(value);
       }
 
       function identifySense(entries, sentence, target) {
