@@ -1264,9 +1264,22 @@ body:is(.show-audit,:has(> #syllabus-audit:target)) .masthead-nav {display:none!
 .tb-chapter summary b {display:block;font-size:1.05rem}.tb-chapter summary small {display:block;color:#53665c;line-height:1.55;margin-top:.15rem;font-size:.88rem}
 .tb-sections {list-style:none;margin:0;padding:0 0 1rem}.tb-sections a {display:flex;align-items:baseline;gap:.8rem;text-decoration:none;color:#254a43;padding:.42rem .5rem;border-radius:.25rem}.tb-sections a:hover,.tb-sections a[aria-current=page] {background:#e6f0e9}
 .tb-sections .tb-number {flex:none;min-width:2.4em;color:#50695f;font-variant-numeric:tabular-nums}
-.tb-read-layout {display:grid;grid-template-columns:minmax(11rem,14rem) minmax(0,1fr);align-items:start;gap:clamp(1rem,3vw,2rem)}
-.tb-rail {position:sticky;top:1rem;max-height:calc(100vh - 2rem);overflow:auto;font-size:.89rem}.tb-rail summary {font-weight:700;cursor:pointer;padding:.55rem .35rem;color:var(--book-accent)}
-.tb-paper {min-width:0;background:#fffefa;border:1px solid #dbdfd5;border-top:4px solid var(--book-accent);border-radius:2px;padding:clamp(.9rem,3.2vw,2.45rem);line-height:1.8;overflow-wrap:anywhere}
+.tb-shell:has(> #tb-reader:not([hidden])) {
+  max-width:none;margin:.75rem 0 3rem;padding-inline:clamp(.75rem,1.3vw,1.25rem);
+}
+.tb-read-layout {
+  display:grid;grid-template-columns:clamp(6.5rem,8vw,8rem) minmax(0,1fr);
+  align-items:start;gap:clamp(.65rem,1vw,1rem);
+}
+.tb-rail {position:sticky;top:1rem;max-height:calc(100vh - 2rem);overflow:auto;font-size:.89rem;overflow-wrap:anywhere}
+.tb-rail summary {font-weight:700;cursor:pointer;padding:.55rem .2rem;color:var(--book-accent)}
+.tb-rail .tb-sections a {gap:.35rem;padding-inline:.2rem}
+.tb-rail .tb-number {min-width:1.65em}
+.tb-paper {
+  min-width:0;max-width:72rem;width:100%;box-sizing:border-box;
+  background:#fffefa;border:1px solid #dbdfd5;border-top:4px solid var(--book-accent);
+  border-radius:2px;padding:clamp(.9rem,2.2vw,2rem);line-height:1.8;overflow-wrap:anywhere;
+}
 .tb-paper h1 {font-size:clamp(1.6rem,3.3vw,2.15rem);margin-bottom:1rem}
 .tb-paper h2 {font-size:1.15rem;margin:1.45rem 0 .5rem;line-height:1.4;color:#263f38}
 .tb-paper p {margin:.45rem 0}
@@ -1294,7 +1307,10 @@ body:is(.show-audit,:has(> #syllabus-audit:target)) .masthead-nav {display:none!
 :root:not(.interactive-ready) #textbook-view:has(.tb-volume:target) #tb-shelf {display:none}
 @media(max-width:760px) {
  .tb-shell {margin:1rem auto 2rem;padding:0 .75rem}
- .tb-read-layout {grid-template-columns:minmax(0,1fr);gap:.35rem}.tb-rail {position:static;max-height:none;overflow:visible}.tb-rail details[open] .tb-sections {max-height:17rem;overflow:auto}
+ .tb-read-layout {grid-template-columns:minmax(0,1fr);gap:.4rem}
+ .tb-rail {position:static;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;gap:.65rem;max-height:none;overflow:visible}
+ .tb-rail summary {display:list-item;min-height:42px;box-sizing:border-box;align-content:center}
+ .tb-rail details[open] .tb-sections {max-height:17rem;overflow:auto}
  .tb-shelf-intro h1 {margin-bottom:.35rem}.tb-jacket {padding:1rem 1rem .75rem 1.3rem}
  #study-switch {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.12rem}
  #study-switch a[data-study-view] {white-space:normal;text-wrap:balance;text-align:center}
@@ -1307,7 +1323,7 @@ body:is(.show-audit,:has(> #syllabus-audit:target)) .masthead-nav {display:none!
  .tb-cover-footer {grid-column:1/-1;margin-top:.5rem;padding-top:.4rem}
  .tb-chapter>summary {gap:.45rem}.tb-paper {padding:.8rem}
 }
-@media print {.tb-rail,.tb-turn,.tb-volume-actions,.tb-back,.tb-paper .tb-navlink {display:none}.tb-read-layout {display:block}.tb-shell,.tb-paper {max-width:none;margin:0;padding:0;border:0}}
+@media print {.tb-rail,.tb-turn,.tb-volume-actions,.tb-back,.tb-paper .tb-navlink {display:none}.tb-read-layout {display:block}.tb-shell,.tb-shell:has(> #tb-reader:not([hidden])),.tb-paper {max-width:none;margin:0;padding:0;border:0}}
 .tb-shell h1:focus {outline:none}
 #learning-app:has(#textbook-view:not([hidden]) #tb-shelf:not([hidden])) header .nav-btn.active {background:transparent;color:#e1ebee}
 :root:not([style*="--text-font"]) .tb-shell {--book-heading:"Songti TC","Noto Serif TC","PMingLiU","Microsoft JhengHei",serif}
