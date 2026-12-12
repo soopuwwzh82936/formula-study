@@ -1485,25 +1485,39 @@ html:not(.interactive-ready) #problem-workshop:not(:target),html:not(.interactiv
 #drawer-body #font-smaller,#drawer-body #font-larger{min-width:44px;min-height:44px}
 #guide-panel .guide-group{border-top:1px solid #c5d2d4}
 #guide-panel .guide-group>summary,#fc-own-editor>summary,#fc-attachment>summary{cursor:pointer;font-weight:650;padding:.65rem .2rem;min-height:44px;box-sizing:border-box}
-#find-tools .fc-picker{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;margin:.6rem 0 1rem}
-#find-tools .fc-picker select,#fc-decisions select{min-width:0;max-width:100%;min-height:44px}
-#fc-decisions label{display:block;margin:.65rem 0 .25rem;font-weight:650}
-#fc-methods{margin-top:.4rem}#fc-check-step{min-height:44px}
+#find-tools .fc-switch{margin:.7rem 0 1rem;align-items:stretch}
+#find-tools .fc-switch button{min-height:44px;flex:0 1 auto}
+#find-tools .fc-switch [aria-pressed=true]{outline:2px solid currentColor;outline-offset:-2px;font-weight:700}
+#find-tools .fc-picker{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;margin:0}
+#find-tools .fc-picker select,#fc-target{min-width:0;max-width:100%;min-height:44px}
+#find-tools .fc-picker select{flex:1 1 14rem}
+#find-tools :is(#fc-scene-next,#fc-book-next,#fc-grade-set){min-height:44px}
+#find-tools .fc-dest{font-weight:650;margin:.6rem 0}
+#find-tools #fc-path-title{font-size:1.1rem;margin:.85rem 0 .45rem}
+#find-tools #fc-route{padding:.4rem .65rem;border-inline-start:2px solid #a4b8b9;margin:0 0 .7rem}
+#find-tools #fc-trail{margin:.15rem 0 .45rem;padding-inline-start:1.35rem}
+#find-tools .fc-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}
+#find-tools .fc-actions button{min-height:44px;text-align:start;overflow-wrap:anywhere}
+#find-tools .fc-actions [aria-current=true]{outline:2px solid currentColor;outline-offset:-2px}
+#find-tools .fc-extra{margin-top:.55rem}
+#find-tools .fc-extra summary{cursor:pointer;min-height:44px;align-content:center}
+#find-tools #fc-verdict:empty,#find-tools #fc-range-message:empty{display:none}
 #fc-attachment{margin:.45rem 0}
 #fc-own-editor>summary{font-size:1.05em}
 #fc-own-editor[open]>summary{margin-bottom:.5rem}
 #fc-attachment p:empty{display:none}
-#find-tools #fc-scene{width:min(100%,28rem)}#fc-target,#fc-method{width:min(100%,25rem)}
+#fc-target{width:min(100%,25rem)}
 @media(max-width:850px){
   #learning-app #study-switch{gap:.15rem}
   #learning-app header .study-masthead{display:flex;align-items:center;justify-content:space-between;gap:.1rem .6rem}
   .masthead-reading,.masthead-nav{flex:0 1 auto;flex-wrap:wrap;gap:.2rem .5rem}
 }
 @media(max-width:540px){
-  #fc-check-step{display:block;margin:.55rem 0 0}
-  #fc-decisions select{width:100%}
-  #find-tools .fc-picker{align-items:flex-start}
+  #find-tools .fc-switch button{flex:1 1 auto}
+  #find-tools .fc-picker label{flex:0 1 auto}
+  #find-tools #fc-target{width:100%}
 }
+@media(max-width:360px){#find-tools .fc-actions{grid-template-columns:1fr}}
 #font-styles>summary{cursor:pointer;min-height:44px;display:list-item;align-content:center;padding-inline:.35rem;font-weight:650}
 #font-styles .setting-group{margin:.45rem 0}
 #fc-own-editor[open]+#fc-reference{display:none}
@@ -3055,11 +3069,21 @@ button.further-reading-link:is(:hover, :focus-visible),
   </style>
   <style>#bank-view .bank-option{display:flex;align-items:baseline;gap:.7rem;padding:.7rem;margin:.4rem 0;border:1px solid #aebdca;border-radius:.5rem;overflow-wrap:anywhere}#bank-view select{max-width:100%}#bank-inputs{overflow-x:auto}#bank-question{font-weight:600}</style>
 <section id="find-tools" hidden aria-labelledby="fc-title">
-  <header class="fc-head"><h1 id="fc-title" tabindex="-1">練習找工具</h1><p>先選情境、課本範圍或自己的題目，再挑能從已知條件推到下一個量的工具。</p></header>
-  <div class="fc-picker"><label for="fc-scene">選擇練習</label>
-    <select id="fc-scene"><optgroup label="練習方式"><option value="book">依課本範圍</option><option value="own">我自己的題目</option></optgroup><optgroup id="fc-scene-list" label="引導情境"></optgroup></select></div><details class="usage-guide"><summary>看一次選工具的例子</summary><div class="usage-body"><p>以下拉選單中的「小車受到多大的平均合力？」為例。題目給了初速、末速和經過時間，可以先試著推出平均加速度。</p><ol><li>在「接下來想推出哪個量？」選平均加速度，再選能用速度變化和時間求出它的工具。</li><li>按「檢查這一步」看回饋。接著想，手上的質量和平均加速度，可以算出什麼？想換個做法可按「退回上一步」。</li></ol></div></details>
+  <header class="fc-head"><h1 id="fc-title" tabindex="-1">練習找工具</h1></header>
+  <div class="fc-switch" role="group" aria-label="練習方式">
+    <button type="button" class="chip-btn" data-fc-mode="scene" aria-pressed="true" aria-controls="fc-scenes">情境練習</button>
+    <button type="button" class="chip-btn" data-fc-mode="book" aria-pressed="false" aria-controls="fc-book">課本範圍</button>
+    <button type="button" class="chip-btn" data-fc-mode="own" aria-pressed="false" aria-controls="fc-own">自己的題目</button>
+  </div>
   <div class="fc-panel">
-    <div id="fc-scenes"><p id="fc-scenario"></p></div>
+    <div id="fc-scenes">
+      <div class="fc-picker">
+        <label for="fc-scene">情境</label><select id="fc-scene"></select>
+        <button type="button" class="chip-btn" id="fc-scene-next">換一題</button>
+      </div>
+      <p id="fc-scenario" tabindex="-1"></p>
+      <div id="fc-scene-data" class="practice-data" hidden></div>
+    </div>
     <div id="fc-book" hidden>
       <details id="fc-range-picker" class="study-disclosure" open><summary>選擇課本範圍</summary><form id="fc-range-form"><label>學段<select name="stage"><option value="junior">國中</option><option value="senior">高中</option></select></label>
   <div class="book-fields">
@@ -3073,8 +3097,8 @@ button.further-reading-link:is(:hover, :focus-visible),
       <div id="fc-book-task" hidden>
         <label id="fc-mix-label" hidden>出題組合 <select id="fc-mix"><option value="all">混合出題</option><option value="single">單元內多步題</option><option value="cross">跨單元綜合題</option></select></label>
         <p id="fc-book-text" tabindex="-1"></p><div id="fc-book-data" class="practice-data" hidden></div><fieldset id="fc-start"><legend>你會從哪一步開始？</legend><div id="fc-start-list" class="fc-choices"></div></fieldset>
-        <fieldset id="fc-toolset" hidden><legend>接下來會用到哪些工具？可複選。</legend><div id="fc-book-options" class="fc-choices"></div><button type="button" class="chip-btn" id="fc-grade-set">核對工具</button></fieldset>
-        <p id="fc-book-feedback" role="status"></p>
+        <fieldset id="fc-toolset" hidden><legend id="fc-toolset-title" tabindex="-1">選出這題會用到的公式（可複選）</legend><div id="fc-book-options" class="fc-choices"></div><button type="button" class="chip-btn" id="fc-grade-set">核對工具</button></fieldset>
+        <p id="fc-book-feedback" role="status" tabindex="-1"></p>
         <details class="retry-hint" id="fc-book-hint" hidden><summary class="chip-btn">再看看</summary><p></p></details>
         <button type="button" class="chip-btn" id="fc-book-next">換一題</button>
       </div>
@@ -3092,13 +3116,25 @@ button.further-reading-link:is(:hover, :focus-visible),
       </form></details>
       <div id="fc-reference" hidden><p id="fc-reference-text"></p><img id="fc-reference-image" alt="我附上的題目" hidden></div>
     </div>
-    <section id="fc-path" hidden aria-labelledby="fc-path-title"><h2 id="fc-path-title" tabindex="-1">我的推理路線</h2><p id="fc-dest"></p>
-      <ol id="fc-trail"></ol><button id="fc-undo" type="button" class="chip-btn" hidden>退回上一步</button>
-      <div id="fc-decisions"><label for="fc-target">接下來想推出哪個量？</label> <select id="fc-target"></select>
-      <div id="fc-methods" hidden><p id="fc-nudge"></p><label for="fc-method" id="fc-method-title">用哪個工具？</label> <select id="fc-method"></select> <button type="button" id="fc-check-step" class="chip-btn">檢查這一步</button></div></div>
-      <p id="fc-verdict" role="status" tabindex="-1"></p><button type="button" class="chip-btn" id="fc-scene-next" hidden>下一個情境</button>
+    <section id="fc-path" hidden aria-label="我的推理路線">
+      <p id="fc-dest" class="fc-dest"></p>
+      <div id="fc-route" hidden>
+        <ol id="fc-trail" aria-label="已完成的步驟"></ol>
+        <button id="fc-undo" type="button" class="chip-btn">退回上一步</button>
+      </div>
+      <div id="fc-decisions">
+        <h2 id="fc-path-title" tabindex="-1">選現在能用的公式</h2>
+        <p id="fc-verdict" role="status" tabindex="-1"></p>
+        <div id="fc-methods" class="fc-actions"></div>
+        <details id="fc-target-picker" class="fc-extra">
+          <summary>先指定想推出的量</summary>
+          <label class="sr-only" for="fc-target">想推出的量</label><select id="fc-target"></select>
+        </details>
+        <details id="fc-hint" class="fc-extra"><summary>給我提示</summary><p id="fc-nudge"></p></details>
+      </div>
+      <p id="fc-complete" role="status" tabindex="-1" hidden></p>
     </section>
-    <details id="fc-calc" class="study-disclosure" hidden><summary>用這條路線算答案（選做）</summary>
+    <details id="fc-calc" class="study-disclosure" hidden><summary id="fc-calc-title">驗算答案（選做）</summary>
       <form id="fc-number-form"><label>最後答案 <span id="fc-unit"></span> <input id="fc-number" type="text" autocomplete="off" required></label><button class="chip-btn">核對數值</button></form>
       <small>可填分數或小數，近似值取到小數第三位。</small><p id="fc-number-note" role="status"></p><p id="fc-worked" hidden></p>
     </details>
@@ -12402,9 +12438,7 @@ guidePanel.addEventListener('click', event => {
     }
     if(control.dataset.bankMode)document.querySelector('#bank-practice-kind input[value="tools"]').click();
     if(control.dataset.scene){
-      const select=document.getElementById('fc-scene');
-      select.value=control.dataset.scene;
-      select.dispatchEvent(new Event('change',{bubbles:true}));
+      toolCoach.setMode(control.dataset.scene);
     }
     const target=root.querySelector(control.dataset.directoryTarget);
     for(let node=target;node && node!==root;node=node.parentElement){
@@ -19260,11 +19294,11 @@ const toolScenes=[
     notes:{amp:'電阻與兩端電壓已知。先找每秒流過截面的電量。',charge:'只知道經過多久還不夠。這段時間內每秒通過多少電量？'}},
   {title:'數學 · 圍籬內有多大面積？',sub:'math',goal:'rect',
     text:'長方形花圃的周長是 30 cm，長是 10 cm。花圃的面積是多少？',
-    given:{perim:30,long:10},flags:[],choices:['half','wide','rect','hyp'],methods:['half','width','widthDirect','rect','pyth'],
+    data:geometry.rectangle('10 cm','？'),given:{perim:30,long:10},flags:[],choices:['half','wide','rect','hyp'],methods:['half','width','widthDirect','rect','pyth'],
     notes:{half:'沿四邊走一圈，會經過幾組「長加寬」？',wide:'可以直接由周長求寬，也可以先求半周長。',rect:'已知的兩個長度之中，有一個是四邊總長。你已經知道寬了嗎？'}},
   {title:'數學 · 三角形紙板的面積',sub:'math',goal:'tri',
     text:'直角三角形紙板的斜邊長 10 cm，其中一股長 6 cm。它的面積是多少？',
-    given:{hyp:10,leg:6},flags:['right'],choices:['otherLeg','tri','rect'],methods:['pyth','tri','rect'],
+    data:geometry.rightTriangle('？','6 cm','10 cm'),given:{hyp:10,leg:6},flags:['right'],choices:['otherLeg','tri','rect'],methods:['pyth','tri','rect'],
     notes:{otherLeg:'找一條和已知股互相垂直的邊，看看能否從三邊關係求出它。',tri:'底和高要互相垂直。斜邊可以直接當已知股的高嗎？'}},
   {title:'化學 · 鹽和砂如何分帳？',sub:'chem',goal:'sand',
     text:'20 g 的乾鹽與砂混合物加水後鹽全溶。過濾並蒸乾濾液，空容器 30 g，容器加乾鹽 38 g。全程無損失。原有多少克砂？',
@@ -19282,14 +19316,15 @@ const toolCoach=(()=>{
   function button(text,act){const b=node('button',text);b.type='button';b.className='chip-btn';b.onclick=act;return b;}
   function keys(sub){return Object.keys(A.quantities).filter(k=>A.quantities[k].sub===sub);}
   function session(sc){
-    return {sc,facts:new Map(Object.entries(sc.given)),flags:new Set(sc.flags),steps:[],pick:'',method:'',message:''};
+    return {sc,facts:new Map(Object.entries(sc.given)),flags:new Set(sc.flags),steps:[],pick:'',rejected:'',message:''};
   }
   const scenes=toolScenes.map(session);
+  const modeButtons=[...document.querySelectorAll('[data-fc-mode]')];
   let mode='scene', own=null, number=null, imageUrl='',book=null;
   const current=()=>mode==='scene'?scenes[Number($('scene').value)]:own;
   function prepareCalc(data,reset=true){
     number=data;$('calc').hidden=!data;
-    if(!data||reset){$('calc').open=false;$('number').value='';$('number-note').textContent='';$('worked').hidden=true;}
+    if(!data||reset){$('calc').open=Boolean(data);$('number').value='';$('number-note').textContent='';$('worked').hidden=true;}
     if(data)$('unit').textContent=data.unit?'（'+data.unit+'）':'';
   }
   $('number-form').onsubmit=e=>{
@@ -19301,42 +19336,52 @@ const toolCoach=(()=>{
     $('worked').textContent=number.work+' 最後答案為 '+roundBankAnswer(number.answer)+(number.unit&& !number.unit.startsWith('依題')?' '+number.unit:'')+'。';
     $('worked').hidden=false;
   };
-  function methodChoices(st,pick){
-    const candidates=st.sc.methods||A.rules.filter(r=>r.sub===st.sc.sub).map(r=>r.id);
-    if(mode==='own')return candidates;
-    const relevant=candidates.filter(id=>A.byId[id].out===pick);
-    const others=candidates.filter(id=>!relevant.includes(id));
-    return candidates.filter(id=>relevant.includes(id)||others.slice(0,Math.max(2,4-relevant.length)).includes(id));
-  }
-  function drawMethods(st) {
+  function drawMethods(st){
     const pick=st.pick;
-    $('methods').hidden=!pick;
-    if(!pick)return;
-    $('method-title').textContent='用哪個工具推出「'+A.name(pick)+'」？';
-    $('nudge').textContent=st.sc.notes?.[pick]||'先看這個方法需要哪些已知量，並檢查它產生的量。';
-    const select=$('method');
-    select.replaceChildren(option('選擇工具',''),...methodChoices(st,pick).map(id=>option(A.byId[id].name,id)));
-    if(mode==='own')select.add(option('其他方法／目前未收錄','other'));
-    select.value=st.method||'';
-    $('check-step').disabled=!select.value;
+    const choices=(st.sc.methods||A.rules.filter(rule=>rule.sub===st.sc.sub).map(rule=>rule.id))
+      .filter(id=>!st.facts.has(A.byId[id].out));
+    const relevant=pick?choices.filter(id=>A.byId[id].out===pick):[];
+    const items=pick?[...relevant,...choices.filter(id=>!relevant.includes(id))]:choices;
+    $('methods').replaceChildren(...items.map(id=>{
+      const item=button(A.byId[id].name,()=>attempt(st,id));
+      item.dataset.rule=id;
+      if(id===st.rejected)item.setAttribute('aria-current','true');
+      return item;
+    }));
+    const suggested=pick || st.sc.choices?.find(key=>items.some(id=>A.byId[id].out===key &&
+      !A.check(st.facts,st.flags,key,id).error));
+    const hint=st.sc.notes?.[suggested] || '先找資料已齊全的公式，再想它能推出的量是否用得上。';
+    $('nudge').textContent=items.length?hint:'目前沒有可選的公式。可以退回上一步，或檢查題目條件。';
+  }
+  function showStepError(st,id,text){
+    st.rejected=id;
+    st.message=text;
+    $('verdict').textContent=text;
+    for(const button of $('methods').children){
+      if(button.dataset.rule===id)button.setAttribute('aria-current','true');
+      else button.removeAttribute('aria-current');
+    }
   }
   $('target').onchange=e=>{
-    const st=current();st.pick=e.target.value;st.method='';st.message='';$('verdict').textContent='';
+    const st=current();
+    st.pick=e.target.value;st.rejected='';st.message='';
+    $('verdict').textContent='';
     drawMethods(st);
   };
-  $('method').onchange=e=>{
-    const st=current();st.method=e.target.value;st.message='';$('verdict').textContent='';
-    $('check-step').disabled=!st.method;
-  };
-  $('check-step').onclick=()=>{const st=current();if(st?.pick&&st.method)attempt(st,st.method);};
   function attempt(st,id){
-    const result=A.check(st.facts,st.flags,st.pick,id);
-    if(result.error){st.message=result.error;$('verdict').textContent=result.error;return;}
-    const {rule:r,value}=result, pending=new Map(st.facts);pending.set(r.out,value);
+    const target=st.pick || A.byId[id].out;
+    if(st.facts.has(target))return;
+    const result=A.check(st.facts,st.flags,target,id);
+    if(result.error){showStepError(st,id,result.error);return;}
+    const {rule:r,value}=result, pending=new Map(st.facts);
+    pending.set(r.out,value);
     const conflict=consistency(pending,st.flags);
-    if(conflict){st.message=conflict;$('verdict').textContent=conflict;return;}
-    st.steps.push({r,value});st.facts.set(r.out,value);st.pick='';st.method='';
-    st.message='這一步成立。'+r.explain;drawPath();$('verdict').focus();
+    if(conflict){showStepError(st,id,conflict);return;}
+    st.steps.push({r,value});st.facts.set(r.out,value);st.pick='';st.rejected='';
+    st.message='已推出「'+A.name(r.out)+'」。'+r.explain;
+    $('hint').open=false;$('target-picker').open=false;
+    drawPath();
+    $(st.facts.has(st.sc.goal)?'complete':'path-title').focus({preventScroll:true});
   }
   function consistency(facts,flags){
     for(const rule of A.rules){
@@ -19358,35 +19403,54 @@ const toolCoach=(()=>{
     const st=current();$('path').hidden=!st;
     if(!st){prepareCalc(null);return;}
     const goal=st.sc.goal,done=st.facts.has(goal);
-    $('dest').textContent='目標 · '+A.name(goal);
-    $('trail').replaceChildren(...st.steps.map(({r})=>node('li',r.ins.map(A.name).join('、')+' → '+r.name+' → '+A.name(r.out))));
-    $('undo').hidden=!st.steps.length;$('decisions').hidden=done;$('scene-next').hidden=!done||mode!=='scene';
-    $('verdict').textContent=done?'這條路線成立，已完成找工具練習。'+(!Number.isFinite(st.facts.get(goal))?'這題使用符號推理，填入已知數值後也能練計算。':''):st.message;
+    $('dest').textContent='要求：'+A.name(goal);
+    $('route').hidden=!st.steps.length;
+    $('trail').replaceChildren(...st.steps.map(({r})=>node('li',r.name+' → '+A.name(r.out))));
+    $('decisions').hidden=done;
+    $('complete').hidden=!done;
     if(done){
       const answer=st.facts.get(goal);
+      $('complete').textContent=Number.isFinite(answer)?'推理路線完成。可以接著驗算。':'推理路線完成。想驗算時，可回題目補上已知數值。';
       prepareCalc(Number.isFinite(answer)?{answer,unit:A.unit(goal),work:st.steps.map(({r,value})=>r.explain+(Number.isFinite(value)?' 得 '+roundBankAnswer(value)+' '+A.unit(r.out)+'。':'')).join(' ')}:null);
       return;
     }
+    $('path-title').textContent=st.steps.length?'下一步用哪個公式？':'先用哪個公式？';
+    $('verdict').textContent=st.message;
     prepareCalc(null);
     const choices=(st.sc.choices||keys(st.sc.sub)).filter(k=>!st.facts.has(k));
-    $('target').replaceChildren(option('選擇下一個量',''),...choices.map(k=>option(A.name(k),k)));
+    $('target').replaceChildren(option('不指定',''),...choices.map(k=>option(A.name(k),k)));
     $('target').value=st.pick;
     drawMethods(st);
   }
-  $('undo').onclick=()=>{const st=current();if(!st?.steps.length)return;st.facts.delete(st.steps.pop().r.out);st.pick='';st.method='';st.message='已退回一步，可以試另一條路。';drawPath();};
+  $('undo').onclick=()=>{
+    const st=current();if(!st?.steps.length)return;
+    st.facts.delete(st.steps.pop().r.out);st.pick='';st.rejected='';st.message='已退回上一步。';
+    drawPath();$('path-title').focus({preventScroll:true});
+  };
   function drawMode(){
+    for(const button of modeButtons)button.setAttribute('aria-pressed',String(button.dataset.fcMode===mode));
     $('scenes').hidden=mode!=='scene';$('book').hidden=mode!=='book';$('own').hidden=mode!=='own';
+    $('target-picker').open=false;$('hint').open=false;
     if(mode==='book'){$('path').hidden=true;drawBook();return;}
-    if(mode==='scene')$('scenario').textContent=current().sc.text;
+    if(mode==='scene'){
+      const sc=current().sc;
+      $('scenario').textContent=sc.text;
+      renderPracticeData($('scene-data'),sc.data);
+    }
     drawPath();
   }
-  $('scene-list').replaceChildren(...toolScenes.map((c,i)=>option(c.title,String(i))));
+  function setMode(value){
+    if(!['scene','book','own'].includes(value))return;
+    mode=value;drawMode();
+  }
+  for(const button of modeButtons)button.onclick=()=>setMode(button.dataset.fcMode);
+  $('scene').replaceChildren(...toolScenes.map((c,i)=>option(c.title,String(i))));
   $('scene').value='0';
-  $('scene').onchange=e=>{
-    const value=e.target.value;
-    mode=value==='book'||value==='own'?value:'scene';drawMode();
+  $('scene').onchange=()=>drawMode();
+  $('scene-next').onclick=()=>{
+    $('scene').value=String((Number($('scene').value)+1)%scenes.length);
+    drawMode();$('scenario').focus();
   };
-  $('scene-next').onclick=()=>{$('scene').value=String((Number($('scene').value)+1)%scenes.length);drawMode();$('scene').focus();};
 function invalidate(){
     own=null;$('own-note').textContent='';$('reference').hidden=true;
     if(mode==='own'){ $('path').hidden=true;prepareCalc(null); }
@@ -19436,7 +19500,7 @@ function invalidate(){
     if(flags.has('uniform'))flags.add('line');
     const conflict=consistency(facts,flags);if(conflict)return say(conflict);
     own=session({sub,goal,given:Object.fromEntries(facts),flags:[...flags]});
-    say('已整理 '+facts.size+' 個已知量。請選擇下一步，系統會核對輸入、條件與結果。');drawPath();
+    say('');drawPath();
     const ref=$('reference-text'),image=$('reference-image');
     ref.textContent=$('text').value.trim()||[...facts].map(([k,v])=>A.name(k)+(Number.isFinite(v)?' '+v+' '+A.unit(k):'')).join('、');
     image.hidden=!imageUrl;if(imageUrl)image.src=imageUrl;else image.removeAttribute('src');
@@ -19511,7 +19575,8 @@ const firstMoves={
   function rangeSelected(sub,range){
     book={sub,range,pools:toolPracticeContent.pool(sub,range),deck:[],task:null,solved:0};
     $('mix').value='all';$('mix-label').hidden=!book.pools.cross.length;
-    $('range-picker').open=false;nextBook();$('book-text').focus();
+    $('range-picker').open=false;mode='book';nextBook();drawMode();
+    if(book.task)$('book-text').focus();else $('range-picker').querySelector('summary').focus();
   }
   function nextBook(){
     if(!book)return;
@@ -19521,11 +19586,17 @@ const firstMoves={
       else if(mix==='single'||!cross.length)book.deck=single;
       else {const list=[];while(single.length||cross.length){if(single.length)list.push(single.pop());if(cross.length)list.push(cross.pop());}book.deck=list.reverse();}
     }
-    const entry=book.deck.pop();if(!entry)return;
+    const entry=book.deck.pop();
+    if(!entry){
+      book.task=null;drawBook();
+      $('range-message').textContent='這個範圍目前沒有可練的題目，請調整章節。';
+      $('range-picker').open=true;
+      return;
+    }
     let q;
     for(let i=0;i<8;i++){q=toolPracticeContent.build(book.sub,entry);if(q.prompt!==book.task?.prompt)break;}
-    const moves=q.starts||firstMoves[q.tools[0]];
-    book.task={...q,moves:toolPracticeContent.shuffle(moves),first:moves[0],begun:false,done:false,marked:[],message:''};
+    const moves=q.starts||firstMoves[q.tools[0]]||[];
+    book.task={...q,moves:toolPracticeContent.shuffle(moves),first:moves[0],begun:!moves.length,done:false,marked:[],message:''};
     $('book-hint').open=false;
     drawBook();
   }
@@ -19541,7 +19612,7 @@ const firstMoves={
         $('book-hint').hidden=false;
         return;
       }
-      q.begun=true;q.showHint=false;q.message='這個起點可行。哪些工具能把它接到題目要的量？';drawBook();
+      q.begun=true;q.showHint=false;q.message='起點正確。';drawBook();$('toolset-title').focus({preventScroll:true});
     })));
     $('toolset').hidden=!q.begun||q.done;$('book-feedback').textContent=q.message;
     const hint=$('book-hint');
@@ -19563,11 +19634,12 @@ const firstMoves={
     else if(!q.tools.every(t=>q.marked.includes(t))){q.showHint=true;q.message='還差一個能把中間量接到答案的工具。';}
     else{q.done=true;book.solved++;q.message='路線完成。'+q.first+'，再運用「'+q.tools.join('」、「')+'」。';}
     drawBook();
+    $(q.done?'calc-title':'book-feedback').focus({preventScroll:true});
   };
   $('mix').onchange=()=>{if(book){book.deck=[];nextBook();}};
   $('book-next').onclick=()=>{nextBook();$('book-text').focus();};
   setupOwn();drawMode();
-  return {rangeSelected};
+  return {rangeSelected,setMode};
 })();
 
 const multiFormulaLevel = level => level==='hard' || level==='expert';
