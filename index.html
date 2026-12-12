@@ -1478,9 +1478,14 @@ html:not(.interactive-ready) #problem-workshop:not(:target),html:not(.interactiv
 </style>
 
 <style id="contextual-study-help">
-#learning-app #study-switch {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.25rem}
+#learning-app #study-switch {
+  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:stretch;
+  width:100%;max-width:none;box-sizing:border-box;gap:0;padding:0;margin:0;
+}
 @media(max-width:759px){
-  #learning-app #study-switch {grid-template-columns:repeat(3,minmax(0,1fr))}
+  #learning-app #study-switch {grid-template-columns:repeat(6,minmax(0,1fr))}
+  #learning-app #study-switch > a {grid-column:span 2}
+  #learning-app #study-switch > a:nth-last-child(-n+2) {grid-column:span 3}
 }
 .entry-caption {display:block;color:#435d65;font-size:.82em;line-height:1.45;font-weight:400}
 #more-study-links a[data-study-view],
@@ -1499,8 +1504,7 @@ html:not(.interactive-ready) #problem-workshop:not(:target),html:not(.interactiv
 .lesson-jumps button,#tool-practice #tp-hint {min-height:44px;padding:.4em .75em;border:1px solid #52796f;border-radius:.45rem;background:#fff;color:#20594d;font:inherit;cursor:pointer}
 .tb-paper h2[tabindex="-1"] {scroll-margin-top:1rem}
 @media(max-width:560px){
-  #learning-app #study-switch {grid-template-columns:repeat(2,minmax(0,1fr));gap:.2rem .4rem;padding-block:.25rem}
-  #study-switch a[data-study-view] {align-items:flex-start;padding:.35rem .65rem;text-align:start}
+  #study-switch a[data-study-view] {padding:.45rem .3rem}
 }
 </style>
 <style id="study-feature-directory">
