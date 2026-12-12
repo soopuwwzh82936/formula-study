@@ -19741,6 +19741,90 @@ END OF TERMS AND CONDITIONS
   const titles = document.querySelector('title');
   const originalTitle = titles.textContent;
   const han = /\p{Script=Han}/u;
+  const preferOnlineTranslation = navigator.userAgentData?.mobile === true ||
+    /Android|iPad|iPhone|iPod|Mobile|Tablet/i.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ||
+    window.matchMedia('(pointer: coarse) and (hover: none)').matches;
+  const onlineText = '.tb-paper,#detail-content,#bank-title,#bank-question,#tp-heading,#tp-prompt,#tp-choices,#tp-explain';
+
+  const onlineCopy = {
+    'zh-Hant-TW':['連線翻譯此欄','使用 MyMemory 翻譯教材文字。','已啟用連線翻譯','連線翻譯暫時失敗，可重試。','連線翻譯的使用量已達上限。','內建譯文會直接顯示，其餘段落可用裝置或連線翻譯。'],
+    'zh-Hans':['联网翻译此栏','使用 MyMemory 翻译教材文字。','已启用联网翻译','联网翻译暂时失败，可重试。','联网翻译的用量已达上限。','内置译文会直接显示，其余段落可用设备或联网翻译。'],
+    'en-US':['Translate this column online','MyMemory translates the lesson text.','Online translation enabled','Online translation could not connect. Try again.','The online translation limit has been reached.','Built-in translations appear first. Use device or online translation for the rest.'],
+    de:['Diese Spalte online übersetzen','MyMemory übersetzt den Lehrtext.','Online-Übersetzung aktiviert','Online-Übersetzung vorübergehend nicht verfügbar.','Das Limit für die Online-Übersetzung ist erreicht.','Hinterlegte Übersetzungen erscheinen zuerst. Weitere Abschnitte lassen sich lokal oder online übersetzen.'],
+    fr:['Traduire cette colonne en ligne','MyMemory traduit le texte du cours.','Traduction en ligne activée','La connexion à la traduction a échoué. Réessayez.','Le quota de traduction en ligne est atteint.','Les traductions intégrées s’affichent d’abord. Le reste peut être traduit sur l’appareil ou en ligne.'],
+    es:['Traducir esta columna en línea','MyMemory traduce el texto de la lección.','Traducción en línea activada','No se pudo conectar al servicio de traducción. Vuelve a intentarlo.','Se alcanzó el límite de traducción en línea.','Primero se muestran las traducciones incluidas. El resto puede traducirse en el dispositivo o en línea.']
+  };
+  const onlineWords = () => onlineCopy[locale] || onlineCopy['en-US'];
+  const encoder = new TextEncoder();
+  let onlineRequests = Promise.resolve();
+
+  function onlineSegments(text) {
+    if (encoder.encode(text).length <= 480) return [text];
+    const segments = [];
+    let chunk = '';
+    let size = 0;
+    // Markers must travel intact so translated text can be rejoined to the original equations.
+    for (const [part] of text.matchAll(/\[ZQ\d+QZ\]|⟦\d+⟧|[A-Za-z0-9._-]{1,100}|[^]/gu)) {
+      const bytes = encoder.encode(part).length;
+      if (size + bytes > 480) {
+        segments.push(chunk.trim());
+        chunk = '';
+        size = 0;
+      }
+      chunk += part;
+      size += bytes;
+      if (size > 350 && /[。！？；，.!?;,]$/u.test(part)) {
+        segments.push(chunk.trim());
+        chunk = '';
+        size = 0;
+      }
+    }
+    if (chunk.trim()) segments.push(chunk.trim());
+    return segments.filter(Boolean);
+  }
+
+  async function requestOnlineTranslation(text, target, source) {
+    const endpoint = new URL('https://api.mymemory.translated.net/get');
+    endpoint.search = new URLSearchParams({q:text,langpair:source + '|' + target});
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(),8500);
+    try {
+      const response = await fetch(endpoint,{credentials:'omit',referrerPolicy:'no-referrer',signal:controller.signal});
+      if (response.status === 429) throw new DOMException('Translation limit','QuotaExceededError');
+      if (!response.ok) throw new Error('Translation request failed');
+      const result = await response.json();
+      if (result.quotaFinished || Number(result.responseStatus) === 429) throw new DOMException('Translation limit','QuotaExceededError');
+      if (Number(result.responseStatus) !== 200 || typeof result.responseData?.translatedText !== 'string') {
+        throw new Error('Translation response unavailable');
+      }
+      const entities = document.createElement('textarea');
+      entities.innerHTML = result.responseData.translatedText;
+      return entities.value;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  function onlineTranslator(target, source = 'zh-TW') {
+    const hasProse = source.startsWith('zh') ? han : /[\p{L}]/u;
+    return {
+      async translate(text) {
+        const translated = [];
+        for (const part of onlineSegments(text)) {
+          if (!hasProse.test(part)) {
+            translated.push(part);
+            continue;
+          }
+          const next = onlineRequests.then(() => requestOnlineTranslation(part,target,source));
+          onlineRequests = next.catch(() => {}).then(() => new Promise(resolve => setTimeout(resolve,200)));
+          translated.push(await next);
+        }
+        return translated.join(' ');
+      }
+    };
+  }
+
   const entries = new Map(LOCALE_ROWS);
   const targetColumn = {'en-US':0, 'en-GB':1, de:2, fr:3, es:4};
   const notationColumn = {'en-US':0, 'en-GB':0, fr:1, de:2, es:3};
@@ -19977,7 +20061,7 @@ END OF TERMS AND CONDITIONS
         parent.matches('a,em') && parent.closest('p,li,td,dd') && parent.previousSibling?.textContent.trim();
       const display = inlineTerm ? termInSentence(value, locale) : value;
       apply(node, slot, source, slot === 'text' ? inlineSpacing(node, source, display) : display);
-    } else if (translator && onScreen(parent)) {
+    } else if (translator && onScreen(parent) && (!preferOnlineTranslation || parent.closest(onlineText))) {
       if (!machineQueue.has(key)) machineQueue.set(key, {text, slots:[]});
       const job = machineQueue.get(key);
       if (!job.slots.some(item => item.node === node && item.slot === slot)) job.slots.push({node, slot, source});
@@ -20079,7 +20163,15 @@ END OF TERMS AND CONDITIONS
         let result;
         try {
           result = await translateContent(engine, job.text, language);
-        } catch {
+        } catch (error) {
+          if (revision !== generation) continue;
+          if (preferOnlineTranslation) {
+            translator = null;
+            machineQueue.clear();
+            machineStatus = error.name === 'QuotaExceededError' ? 8 : 6;
+            drawStatus();
+            break;
+          }
           result = '';
         }
         if (revision !== generation) continue;
@@ -20212,13 +20304,23 @@ END OF TERMS AND CONDITIONS
     select.value = locale;
     select.setAttribute('aria-label', copy[0]);
     menuName.textContent = copy[0];
-    start.hidden = !foreign || machineStatus === 4 || machineStatus === 5;
+    start.hidden = !foreign || (preferOnlineTranslation
+      ? machineStatus !== 6 && machineStatus !== 8
+      : machineStatus === 4 || machineStatus === 5);
     online.hidden = !foreign;
     status.hidden = !foreign;
     if (!foreign) return;
-    start.textContent = copy[1];
+    if (preferOnlineTranslation) {
+      const [, provider, , failed, limited] = onlineWords();
+      start.textContent = ({'en-US':'Retry online translation','en-GB':'Retry online translation',
+        de:'Online-Übersetzung erneut versuchen',fr:'Réessayer la traduction en ligne',
+        es:'Reintentar la traducción en línea'})[locale];
+      status.textContent = machineStatus === 6 ? failed : machineStatus === 8 ? limited : provider;
+    } else {
+      start.textContent = copy[1];
+      status.textContent = copy[machineStatus] + ((machineStatus === 5 || machineStatus === 6) && copy[8] ? ' '+copy[8] : '');
+    }
     start.disabled = machineStatus === 3;
-    status.textContent = copy[machineStatus] + ((machineStatus === 5 || machineStatus === 6) && copy[8] ? ' '+copy[8] : '');
     online.textContent = copy[7];
     updatePublicLink();
   }
@@ -20270,7 +20372,16 @@ END OF TERMS AND CONDITIONS
   }
 
   async function enableTranslation(revision) {
-    if (!('Translator' in window) || !targetCodes[locale]) return;
+    const target = targetCodes[locale];
+    if (!target) return;
+    if (preferOnlineTranslation) {
+      translator = onlineTranslator(target);
+      machineStatus = 4;
+      drawStatus();
+      schedule();
+      return;
+    }
+    if (!('Translator' in window)) return;
     const options = {sourceLanguage:'zh-Hant', targetLanguage:targetCodes[locale]};
     try {
       machineStatus = 3;
@@ -20321,7 +20432,9 @@ END OF TERMS AND CONDITIONS
       attributeFilter:[...attributes, 'class', 'hidden', 'open']
     });
     schedule();
-    if (targetCodes[value] && 'Translator' in window) {
+    if (targetCodes[value] && preferOnlineTranslation) {
+      void enableTranslation(generation);
+    } else if (targetCodes[value] && 'Translator' in window) {
       const revision = generation;
       const pair = {sourceLanguage:'zh-Hant', targetLanguage:targetCodes[value]};
       window.Translator.availability(pair).then(availability => {
@@ -21414,84 +21527,6 @@ END OF TERMS AND CONDITIONS
       return {text:text.replace(/\s+/gu,' ').trim(),math};
     }
 
-    const onlineCopy = {
-      'zh-Hant-TW':['連線翻譯此欄','使用 MyMemory 翻譯教材文字。','已啟用連線翻譯','連線翻譯暫時失敗，可重試。','連線翻譯的使用量已達上限。','內建譯文會直接顯示，其餘段落可用裝置或連線翻譯。'],
-      'zh-Hans':['联网翻译此栏','使用 MyMemory 翻译教材文字。','已启用联网翻译','联网翻译暂时失败，可重试。','联网翻译的用量已达上限。','内置译文会直接显示，其余段落可用设备或联网翻译。'],
-      'en-US':['Translate this column online','MyMemory translates the lesson text.','Online translation enabled','Online translation could not connect. Try again.','The online translation limit has been reached.','Built-in translations appear first. Use device or online translation for the rest.'],
-      de:['Diese Spalte online übersetzen','MyMemory übersetzt den Lehrtext.','Online-Übersetzung aktiviert','Online-Übersetzung vorübergehend nicht verfügbar.','Das Limit für die Online-Übersetzung ist erreicht.','Hinterlegte Übersetzungen erscheinen zuerst. Weitere Abschnitte lassen sich lokal oder online übersetzen.'],
-      fr:['Traduire cette colonne en ligne','MyMemory traduit le texte du cours.','Traduction en ligne activée','La connexion à la traduction a échoué. Réessayez.','Le quota de traduction en ligne est atteint.','Les traductions intégrées s’affichent d’abord. Le reste peut être traduit sur l’appareil ou en ligne.'],
-      es:['Traducir esta columna en línea','MyMemory traduce el texto de la lección.','Traducción en línea activada','No se pudo conectar al servicio de traducción. Vuelve a intentarlo.','Se alcanzó el límite de traducción en línea.','Primero se muestran las traducciones incluidas. El resto puede traducirse en el dispositivo o en línea.']
-    };
-    const onlineWords = () => onlineCopy[locale] || onlineCopy['en-US'];
-    const encoder = new TextEncoder();
-    let onlineRequests = Promise.resolve();
-
-    function onlineSegments(text) {
-      if (encoder.encode(text).length <= 480) return [text];
-      const segments = [];
-      let chunk = '';
-      let size = 0;
-      // Markers must travel intact so translated text can be rejoined to the original equations.
-      for (const [part] of text.matchAll(/\[ZQ\d+QZ\]|⟦\d+⟧|[A-Za-z0-9._-]{1,100}|[^]/gu)) {
-        const bytes = encoder.encode(part).length;
-        if (size + bytes > 480) {
-          segments.push(chunk.trim());
-          chunk = '';
-          size = 0;
-        }
-        chunk += part;
-        size += bytes;
-        if (size > 350 && /[。！？；，.!?;,]$/u.test(part)) {
-          segments.push(chunk.trim());
-          chunk = '';
-          size = 0;
-        }
-      }
-      if (chunk.trim()) segments.push(chunk.trim());
-      return segments.filter(Boolean);
-    }
-
-    async function requestOnlineTranslation(text, target, source) {
-      const endpoint = new URL('https://api.mymemory.translated.net/get');
-      endpoint.search = new URLSearchParams({q:text,langpair:source + '|' + target});
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(),8500);
-      try {
-        const response = await fetch(endpoint,{credentials:'omit',referrerPolicy:'no-referrer',signal:controller.signal});
-        if (response.status === 429) throw new DOMException('Translation limit','QuotaExceededError');
-        if (!response.ok) throw new Error('Translation request failed');
-        const result = await response.json();
-        if (result.quotaFinished || Number(result.responseStatus) === 429) throw new DOMException('Translation limit','QuotaExceededError');
-        if (Number(result.responseStatus) !== 200 || typeof result.responseData?.translatedText !== 'string') {
-          throw new Error('Translation response unavailable');
-        }
-        const entities = document.createElement('textarea');
-        entities.innerHTML = result.responseData.translatedText;
-        return entities.value;
-      } finally {
-        clearTimeout(timer);
-      }
-    }
-
-    function onlineTranslator(target, source = 'zh-TW') {
-      const hasProse = source.startsWith('zh') ? han : /[\p{L}]/u;
-      return {
-        async translate(text) {
-          const translated = [];
-          for (const part of onlineSegments(text)) {
-            if (!hasProse.test(part)) {
-              translated.push(part);
-              continue;
-            }
-            const next = onlineRequests.then(() => requestOnlineTranslation(part,target,source));
-            onlineRequests = next.catch(() => {}).then(() => new Promise(resolve => setTimeout(resolve,200)));
-            translated.push(await next);
-          }
-          return translated.join(' ');
-        }
-      };
-    }
-
     function startOnlinePack(state) {
       state.online = onlineTranslator(state.options.targetLanguage);
       state.onlineStatus = 'ready';
@@ -21503,7 +21538,10 @@ END OF TERMS AND CONDITIONS
       if (engines.has(code)) return engines.get(code);
       const state = {status:'checking', options:{sourceLanguage:'zh-Hant', targetLanguage:code}, queue:new Set()};
       engines.set(code, state);
-      if (!('Translator' in window)) {
+      if (preferOnlineTranslation) {
+        state.status = 'unavailable';
+        state.online = onlineTranslator(code);
+      } else if (!('Translator' in window)) {
         state.status = 'unavailable';
       } else {
         window.Translator.availability(state.options).then(availability => {
@@ -21542,7 +21580,7 @@ END OF TERMS AND CONDITIONS
       if (!reader.isConnected) return;
       const copy = words();
       const codes = new Set(pair().map(language => targetCodes[language]).filter(Boolean));
-      note.textContent = onlineWords()[5];
+      note.textContent = onlineWords()[preferOnlineTranslation ? 1 : 5];
       note.hidden = !codes.size;
       enginePanel.replaceChildren();
       for (const code of codes) {
