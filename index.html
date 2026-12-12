@@ -3048,6 +3048,10 @@ button.further-reading-link:is(:hover, :focus-visible),
   .practice-data caption{text-align:start;font-weight:700;padding:.4rem 0}
   .practice-data :is(th,td){text-align:start;padding:.4rem .6rem;border:1px solid currentColor}
   .practice-data svg{display:block;width:100%;height:auto;max-width:24rem;color:inherit}
+  .practice-data .practice-figure{margin:0;max-width:30rem}
+  .practice-figure figcaption{margin-top:.2rem;font-size:.85rem}
+  .practice-data .practice-figure svg{max-width:none}
+  .practice-figure svg text{paint-order:stroke;stroke:var(--paper,#fff);stroke-width:2.6px;stroke-linejoin:round}
   </style>
   <style>#bank-view .bank-option{display:flex;align-items:baseline;gap:.7rem;padding:.7rem;margin:.4rem 0;border:1px solid #aebdca;border-radius:.5rem;overflow-wrap:anywhere}#bank-view select{max-width:100%}#bank-inputs{overflow-x:auto}#bank-question{font-weight:600}</style>
 <section id="find-tools" hidden aria-labelledby="fc-title">
@@ -3068,7 +3072,7 @@ button.further-reading-link:is(:hover, :focus-visible),
       <p id="fc-range-message" role="status"></p>
       <div id="fc-book-task" hidden>
         <label id="fc-mix-label" hidden>出題組合 <select id="fc-mix"><option value="all">混合出題</option><option value="single">單元內多步題</option><option value="cross">跨單元綜合題</option></select></label>
-        <p id="fc-book-text" tabindex="-1"></p><fieldset id="fc-start"><legend>你會從哪一步開始？</legend><div id="fc-start-list" class="fc-choices"></div></fieldset>
+        <p id="fc-book-text" tabindex="-1"></p><div id="fc-book-data" class="practice-data" hidden></div><fieldset id="fc-start"><legend>你會從哪一步開始？</legend><div id="fc-start-list" class="fc-choices"></div></fieldset>
         <fieldset id="fc-toolset" hidden><legend>接下來會用到哪些工具？可複選。</legend><div id="fc-book-options" class="fc-choices"></div><button type="button" class="chip-btn" id="fc-grade-set">核對工具</button></fieldset>
         <p id="fc-book-feedback" role="status"></p>
         <details class="retry-hint" id="fc-book-hint" hidden><summary class="chip-btn">再看看</summary><p></p></details>
@@ -11116,6 +11120,282 @@ function formulaSheet(key, previewTitle) {
   return sheet.outerHTML;
 }
 
+const geometry = (() => {
+  const figure = (caption,draw) => ({figure:{caption,draw}});
+  const mid = ([x,y],[u,v]) => [(x+u)/2,(y+v)/2];
+  const label = (g,[x,y],text,dx=0,dy=0) => {if(text)g.text([x+dx,y+dy],text);};
+  const right = (g,[x,y]) => g.line([[x+9,y],[x+9,y-9],[x,y-9]]);
+  const at = ([x,y],r,a) => [x+r*Math.cos(a*Math.PI/180),y-r*Math.sin(a*Math.PI/180)];
+  const arc = (g,v,r,start,end) => g.line(Array.from({length:13},(_,i)=>at(v,r,start+(end-start)*i/12)));
+  function ticks(g,a,b,count){
+    const [mx,my]=mid(a,b);
+    const d=Math.hypot(b[0]-a[0],b[1]-a[1]), u=(b[0]-a[0])/d, v=(b[1]-a[1])/d;
+    for(let i=0;i<count;i++){
+      const offset=6*(i-(count-1)/2), x=mx+offset*u, y=my+offset*v;
+      g.line([[x-v*5,y+u*5],[x+v*5,y-u*5]]);
+    }
+  }
+  function rightTriangle(base,height,hyp,caption='直角三角形'){
+    return figure(caption,g=>{
+      const a=[115,131],b=[272,131],c=[115,22];
+      g.poly([a,b,c]);right(g,a);
+      label(g,mid(a,b),base,0,20);label(g,mid(a,c),height,-38,0);label(g,mid(b,c),hyp,26,-7);
+    });
+  }
+  function rectangle(width,height,inside='',square=false){
+    return figure(square?'正方形':'長方形的長與寬',g=>{
+      const left=square?130:94, end=square?242:290, a=[left,23],b=[end,23],c=[end,135],d=[left,135];
+      g.poly([a,b,c,d]);right(g,d);label(g,mid(c,d),width,0,18);
+      label(g,mid(a,d),height,-43);label(g,mid(a,c),inside);
+    });
+  }
+  function similar(small,big,kind='normal'){
+    return figure(kind==='shadow'?'物高與影長的對應三角形':'相似三角形的對應部分',g=>{
+      const widths=kind==='shadow'?[48,75]:[75,112.5];
+      for(const [i,w] of widths.entries()){
+        const x=i?228:52, y=132, h=kind==='shadow'?w*1.5:kind==='right'?w/Math.sqrt(3):w*.72;
+        const [base,alt,top]=i?big:small;
+        const a=[x,y],b=[x+w,y],c=[kind==='normal'?x+w*.34:x,y-h],f=[c[0],y];
+        g.poly([a,b,c]);if(kind==='normal')g.line([c,f],true);
+        right(g,f);
+        label(g,mid(a,b),base,0,18);label(g,mid(c,f),alt,kind==='shadow'?-30:21);
+        label(g,c,top,12,-10);
+      }
+    });
+  }
+  function congruent(left,rightSide,degrees=52,mark=true){
+    return figure('兩個三角形的對應邊與夾角',g=>{
+      for(const [i,x] of [50,226].entries()){
+        const a=[x,122],b=[x+(degrees===50?74:85),122],c=at(a,degrees===50?111:112,degrees);
+        const [base,side,outer]=i?rightSide:left;
+        g.poly([a,b,c]);arc(g,a,20,0,degrees);
+        if(mark){ticks(g,a,b,1);ticks(g,a,c,2);}
+        else label(g,at(a,38,degrees/2),degrees+'°');
+        label(g,a,i?'D':'A',-11,11);label(g,b,i?'E':'B',9,11);label(g,c,i?'F':'C',0,-12);
+        label(g,mid(a,b),base,0,18);label(g,mid(a,c),side,-26,-3);label(g,mid(b,c),outer,23,-2);
+      }
+    });
+  }
+  function angleTriangle(first,second,degree,hasGround=false){
+    return figure(hasGround?'斜桿與地面的夾角':'三角形的兩邊與夾角',g=>{
+      const a=[116,128], b=[degree===120?214:281,128], c=at(a,degree===120?98:132,degree);
+      if(hasGround){
+        const f=[c[0],128];g.poly([a,f,c]);g.line([[88,128],b]);right(g,f);
+      }else g.poly([a,b,c]);
+      arc(g,a,24,0,degree);label(g,at(a,44,degree/2),degree+'°');
+      label(g,mid(a,b),first,0,20);label(g,mid(a,c),second,-17,-10);
+    });
+  }
+  function circle(kind,first,second){
+    return figure('圓與線段的關係',g=>{
+      const o=[185,82], r=60, edge=a=>at(o,r,a);
+      g.circle(o,r);if(kind!=='cross')label(g,o,'O',-10,15);
+      if(kind==='sector'||kind==='arc'){
+        const a=edge(18), b=edge(kind==='sector'?108:75);
+        g.line([a,o,b]);arc(g,o,22,18,kind==='sector'?108:75);
+        label(g,at(o,38,52),kind==='sector'?'90°':first);
+        if(kind==='sector')label(g,mid(o,a),first,14,10);
+        else {const p=edge(226);g.line([a,p,b]);label(g,p,'P',-13,10);}
+      }else if(kind==='tangent'){
+        const t=[125,82];g.line([[125,16],[125,148]]);g.line([t,o],true);right(g,t);
+        label(g,o,first,24,17);
+      }else if(kind==='outer'){
+        const t=edge(Math.acos(3/5)*180/Math.PI),p=[285,82];
+        g.line([o,p],true);g.line([o,t,p]);
+        label(g,o,first,53,20);label(g,mid(o,t),second,-22,-5);label(g,t,'T',3,-10);label(g,p,'P',11,4);
+      }else if(kind==='cross'){
+        const p=[162,89];label(g,p,'P',-14,14);
+        function chord(degrees){
+          const [u,v]=at([0,0],1,degrees);
+          const x=p[0]-o[0], y=p[1]-o[1], b=x*u+y*v;
+          const root=Math.sqrt(b*b+r*r-x*x-y*y);
+          return [-b-root,-b+root].map(t=>[p[0]+t*u,p[1]+t*v]);
+        }
+        const [a,b]=chord(12),[c,d]=chord(74);
+        g.line([a,b]);g.line([c,d]);
+        label(g,mid(a,p),first,0,-12);label(g,mid(b,p),second,10,-9);
+        label(g,mid(c,p),'3',17,1);label(g,mid(d,p),'？',17,3);
+      }else if(kind==='circum'){
+        const a=edge(180),b=edge(0),c=edge(Math.acos(-7/25)*180/Math.PI);
+        g.poly([a,b,c]);g.line([o,c],true);label(g,mid(a,b),'5x',0,16);
+        label(g,mid(a,c),'3x',-21,-3);label(g,mid(b,c),'4x',19,-4);
+      }else{
+        const a=[137,46],b=[233,46],f=[185,46];
+        g.line([a,b]);g.line([a,o]);g.line([f,o],true);
+        g.line([[194,46],[194,55],[185,55]]);
+        label(g,mid(o,f),first,27);label(g,mid(o,a),second,-24,5);
+      }
+    });
+  }
+  function polygon(kind){
+    return figure(kind==='trap'?'梯形的兩底與高':kind==='hex'?'正六邊形':'凸多邊形的例子',g=>{
+      if(kind==='trap'){
+        g.poly([[84,129],[301,129],[247,37],[138,37]]);g.line([[138,37],[138,129]],true);right(g,[138,129]);
+        label(g,[192,27],'4 cm');label(g,[192,148],'8 cm');label(g,[158,85],'高');
+      }else{
+        const n=kind==='hex'?6:5;
+        g.poly(Array.from({length:n},(_,i)=>at([192,76],55,90+i*360/n)));
+        label(g,[192,149],kind==='hex'?'每邊 x cm':'邊數依題目的 x 而定');
+      }
+    });
+  }
+  function axes(caption,points,edges){
+    return figure(caption,g=>{
+      g.line([[48,126],[335,126]]);g.line([[178,146],[178,19]]);
+      label(g,[345,129],'x');label(g,[178,12],'y');
+      for(const [a,b,style] of edges)g.line([points[a][0],points[b][0]],style);
+      for(const [p,name,dx,dy] of points){if(name)g.dot(p);label(g,p,name,dx,dy);}
+    });
+  }
+  const coordTriangle = n => axes('座標平面上的三角形 ABC',[
+    [[178,126],'A (0, 0)',20,17],[[243,39],`B (${3*n}, ${4*n})`,38,-8],[[91,61],`C (${-4*n}, ${3*n})`,-26,-9]
+  ],[[0,1],[1,2],[2,0]]);
+  const centerLine = kind => figure(kind==='mid'?'三角形的中點連線':'角平分線與對邊',g=>{
+    const a=[68,130],b=[313,130];
+    const offset=(120**2-180**2+245**2)/(2*245);
+    const c=kind==='mid'?[164,23]:[a[0]+offset,a[1]-Math.sqrt(120**2-offset**2)];
+    g.poly([a,b,c]);
+    if(kind==='mid'){
+      const p=mid(a,c),q=mid(b,c);g.line([p,q]);
+      ticks(g,a,p,1);ticks(g,p,c,1);ticks(g,b,q,2);ticks(g,q,c,2);
+      label(g,mid(a,b),'(2x＋2) cm',0,19);
+    }else{
+      const ratio=Math.hypot(a[0]-c[0],a[1]-c[1])/Math.hypot(b[0]-c[0],b[1]-c[1]);
+      const d=[a[0]+(b[0]-a[0])*ratio/(1+ratio),130];g.line([c,d]);
+      const start=Math.atan2(c[1]-a[1],a[0]-c[0])*180/Math.PI;
+      const end=Math.atan2(c[1]-b[1],b[0]-c[0])*180/Math.PI;
+      arc(g,c,25,start,(start+end)/2);arc(g,c,25,(start+end)/2,end);
+      label(g,mid(a,c),'2 份',-21,0);label(g,mid(b,c),'3 份',24,0);
+      label(g,mid(a,b),'5x cm',0,19);
+    }
+  });
+  const solid = kind => figure({cone:'錐體的底與高',cylinder:'圓柱的半徑與高',prism:'正方柱的四個側面',cube:'正方體的邊長'}[kind],g=>{
+    if(kind==='cone'){
+      g.ellipse([190,129],74,18);g.line([[116,129],[190,24],[264,129]]);g.line([[190,24],[190,129]],true);
+      label(g,[209,79],'高');label(g,[190,157],'底面積 12 cm²');
+    }else if(kind==='cylinder'){
+      g.ellipse([190,38],64,16);g.ellipse([190,130],64,16);
+      g.line([[126,38],[126,130]]);g.line([[254,38],[254,130]]);g.line([[190,38],[254,38]],true);
+      label(g,[220,25],'2 cm');label(g,[285,87],'x cm');
+    }else if(kind==='prism'){
+      for(let i=0;i<4;i++)g.poly([[58+i*65,35],[123+i*65,35],[123+i*65,132],[58+i*65,132]]);
+      label(g,[91,150],'2 cm');label(g,[32,84],'x cm');
+    }else{
+      g.poly([[130,54],[223,54],[223,144],[130,144]]);g.line([[130,54],[165,20],[258,20],[258,110],[223,144]]);
+      g.line([[223,54],[258,20]]);label(g,[179,163],'x 或 x＋1 cm');
+    }
+  });
+  const ellipse = (a,b) => figure('橢圓的長軸與短軸',g=>{
+    g.ellipse([190,81],106,52);g.line([[84,81],[296,81]],true);g.line([[190,29],[190,133]],true);
+    label(g,[248,70],a);label(g,[172,56],b);label(g,[189,99],'O');
+  });
+  const angleRay = () => figure('向量與投影軸',g=>{
+    const o=[100,123],a=at(o,109,60);
+    g.line([o,[311,123]]);g.line([o,a]);g.line([a,[a[0],123]],true);arc(g,o,22,0,60);
+    label(g,at(o,40,30),'60°');label(g,mid(o,a),'2x',-21);label(g,[276,140],'投影軸');
+  });
+  const basic = {
+    0:()=>rectangle('(10＋x) cm','(10＋x) cm','',true),
+    3:()=>rightTriangle('4x cm','3x cm','斜邊'),
+    4:()=>angleTriangle('x cm','x cm',120),
+    10:()=>rectangle('邊長','邊長','面積 12x² cm²',true),
+    17:()=>polygon('trap'),18:()=>polygon('general'),
+    19:()=>similar(['原形的底','','原形'],['對應底','','放大 x 倍']),
+    20:()=>circle('sector','x cm'),21:()=>circle('arc','10x°'),
+    22:()=>solid('cone'),23:()=>angleTriangle('地面','2x m',30,true),
+    24:()=>angleTriangle('8 cm','x cm',30),
+    26:()=>axes('座標平面上的兩點',[[[178,126],'(0, 0)',-23,17],[[251,40],'(3x, 4x)',35,-5]],[[0,1]]),
+    27:()=>circle('tangent','(x, 0)'),
+    28:()=>axes('直線上的兩點',[[[207,91],'(1, 2)',-30,-10],[[267,40],'(3, 2＋2x)',43,-6]],[[0,1]]),
+    43:()=>ellipse('5x','3x'),52:()=>solid('cube'),57:()=>solid('cylinder'),58:()=>exterior(),
+    59:()=>centerLine('mid'),60:()=>centerLine('split'),
+    61:()=>circle('chord','3x cm','5x cm'),
+    62:()=>axes('三角形的頂點',[[[178,126],'(0, 0)',-23,17],[[281,126],'(x, 0)',3,18],[[234,38],'(2, 4)',10,-9]],[[0,1],[1,2],[2,0]]),
+    64:()=>circle('circum'),81:()=>rectangle('(x＋2) cm','x cm'),82:()=>solid('prism'),83:()=>polygon('hex'),
+    87:angleRay,97:()=>circle('outer','5x','3x'),98:()=>circle('cross','2','3x'),99:angleRay,102:()=>ellipse('x＋1','x')
+  };
+  const perpendicular = length => figure('線段 AB 的中垂線',g=>{
+    const a=[76,130],b=[306,130],p=[191,30],foot=[191,130];
+    g.poly([a,b,p]);g.line([[191,18],[191,154]],true);right(g,foot);
+    ticks(g,a,foot,1);ticks(g,foot,b,1);
+    label(g,a,'A',-11,12);label(g,b,'B',11,12);label(g,p,'P',12,-1);
+    label(g,mid(p,a),length,-24,-4);label(g,[190,169],'AB？');
+  });
+  const parallel = degrees => figure('平行線與截線的同位角',g=>{
+    const b=[76,132],a=at(b,135,degrees);
+    const going=180+degrees+65;
+    const c=at(a,(132-a[1])/-Math.sin(going*Math.PI/180),going);
+    const p=at(a,41,degrees);
+    g.poly([a,b,c]);g.line([[39,a[1]],[349,a[1]]],true);g.line([a,p]);
+    arc(g,a,22,0,degrees);arc(g,a,23,180+degrees,going);
+    label(g,a,'A',-12,4);label(g,b,'B',-9,14);label(g,c,'C',10,15);
+    label(g,at(a,44,degrees/2),degrees+'°');label(g,at(a,46,(180+degrees+going)/2),'65°');
+  });
+  const exterior = () => figure('三角形外角與兩個不相鄰內角',g=>{
+    const a=[65,133],b=[156,133],c=at(a,91*Math.sin(130*Math.PI/180)/Math.sin(20*Math.PI/180),30);
+    g.poly([a,b,c]);g.line([b,[332,133]]);arc(g,a,24,0,30);arc(g,b,24,0,50);
+    label(g,at(a,46,15),'30°');label(g,c,'5x°',-3,32);label(g,b,'外角',53,-18);
+  });
+  const posters = () => figure('兩張相似海報',g=>{
+    for(const [i,w] of [92,115].entries()){
+      const x=i?226:53, h=.75*w, y=128;
+      g.poly([[x,y-h],[x+w,y-h],[x+w,y],[x,y]]);
+      label(g,[x+w/2,y-h/2],i?'75 cm²':'48 cm²');
+      label(g,[x+w/2,y+18],i?'周長？':'周長 32 cm');
+    }
+  });
+  const authored = [
+    [/兩張相似的海報.*面積 48 cm².*面積 75 cm²/,posters],
+    [/都只量到三內角為 30°、60°、90°/,()=>similar(['','','甲：30°、60°、90°'],['','','乙：30°、60°、90°'],'right')],
+    [/中垂線.*PA＝(\d+)\s*公分/,match=>perpendicular(match[1]+' cm')],
+    [/各有 4 cm 和 6 cm 的邊.*夾角都是 50°/,()=>congruent(['4 cm','6 cm',''],['4 cm','6 cm',''],50,false)],
+    [/相似三角形的對應邊比為 2∶3.*小三角形面積為 20/,()=>similar(['2 份','','20 cm²'],['3 份','','面積？'])],
+    [/1[.]2 m 直桿的影長為 0[.]8 m.*影長為 6 m/,()=>similar(['0.8 m','1.2 m',''],['6 m','？',''],'shadow')],
+    [/直角三角形兩股長 3、4 公分/,()=>rightTriangle('4 cm','3 cm','？')],
+    [/放大後的相似三角形斜邊長 15 公分/,()=>similar(['4 cm','3 cm','原形'],['','','斜邊 15 cm'],'right')],
+    [/兩個相似三角形的對應邊長比是 2 比 3/,()=>similar(['2 份','','小'],['3 份','','大'])]
+  ];
+  return {
+    model: id=>basic[id]?.(), authored(text){
+      for(const [pattern,draw] of authored){
+        const match=text.match(pattern);
+        if(match)return draw(match);
+      }
+    },
+    rightTriangle,rectangle,similar,congruent,coordTriangle,perpendicular,parallel
+  };
+})();
+
+function renderGeometry({caption,draw}){
+  const wrap=document.createElement('figure');wrap.className='practice-figure';
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svg.setAttribute('viewBox','-12 -12 408 200');
+  svg.setAttribute('role','img');svg.setAttribute('aria-label',caption);
+  function add(tag,attrs,text){
+    const node=document.createElementNS(svg.namespaceURI,tag);
+    for(const [key,value] of Object.entries(attrs))node.setAttribute(key,value);
+    if(text!==undefined)node.textContent=text;
+    svg.append(node);
+  }
+  const ink={stroke:'currentColor','stroke-width':1.7,fill:'none','stroke-linejoin':'round','stroke-linecap':'round'};
+  const coords=points=>points.map(([x,y])=>x+','+y).join(' ');
+  draw({
+    line(points,dashed){add('polyline',{...ink,points:coords(points),...(dashed?{'stroke-dasharray':'5 4'}:{})});},
+    poly(points){add('polygon',{...ink,points:coords(points)});},
+    circle([cx,cy],r){add('circle',{...ink,cx,cy,r});},
+    dot([cx,cy]){add('circle',{cx,cy,r:3,fill:'currentColor'});},
+    ellipse([cx,cy],rx,ry){add('ellipse',{...ink,cx,cy,rx,ry});},
+    text([x,y],value){add('text',{x,y,'font-size':15,'text-anchor':'middle',fill:'currentColor'},value);}
+  });
+  const foot=document.createElement('figcaption');foot.textContent=caption+'（示意圖，以題幹標示為準）';
+  wrap.append(svg,foot);return wrap;
+}
+
+function geometryMarkup(question){
+  const data=geometry.authored(question);
+  return data?'<div class="practice-data">'+renderGeometry(data.figure).outerHTML+'</div>':'';
+}
+
 const linkedPractice = {"math-49": [48, "25/100 能約成多少？", "25 和 100 的最大公因數是 25，所以是 1/4。", "把這 1/4 公升果汁平分給兩人，每人有多少？", "1/4 ÷ 2＝1/8 公升。", "分母也要除以 2 嗎？", "不用。每份變小，乘以 1/2 才是平分。"], "math-39": [9, "把 x³−x² 提出公因式。", "兩項都有 x²，得到 x²(x−1)。", "取 x＝2，利用指數律驗算原式除以 x² 的結果。", "2³/2²−2²/2²＝2−1＝1，與 x−1 相同。", "能直接除以 x² 來求原式的所有零點嗎？", "不能。會漏掉 x＝0，另有 x＝1。"], "math-28": [63, "步道剖面圖上 A(0,1)、B(4,3) 的連線斜率是多少？", "每往右 4 格上升 2 格，斜率為 1/2。", "經過 A 且沿同一坡度延伸，x＝8 時有多高？", "直線為 y＝x/2＋1，代入得 5。", "斜率相同就一定是同一條直線嗎？", "不一定。還要核對是否通過同一點。"], "math-3": [19, "直角三角形兩股長 3、4 公分，斜邊多長？", "斜邊＝√(9＋16)＝5 公分。", "放大後的相似三角形斜邊長 15 公分，面積是多少？", "倍率為 3。原面積 6 平方公分，放大後是 6×3²＝54 平方公分。", "面積也只乘以 3 嗎？", "底和高各乘以 3，面積乘以 9。"], "math-23": [24, "長 10 公尺的斜桿和地面夾 30°，頂端離地多高？", "高度＝10 sin 30°＝5 公尺。", "以桿的地面端為起點，沿地面取 8 公尺作三角形底，面積多少？", "底乘剛求出的高再除以 2，得 20 平方公尺，也等於 ½×8×10×sin 30°。", "可以直接把 10 當成高嗎？", "不能。高須垂直於底。"], "math-26": [65, "A(0,0)、B(6,3) 的中點在哪？", "兩座標分別取平均，得 (3,1.5)。", "同一段路改走全程的三分之一，從 A 出發會到哪裡？", "把位移 (6,3) 乘 1/3，再加回 A，得 (2,1)。", "分成 1∶2 時也能取座標平均嗎？", "不能。平均只對應走到一半。"], "math-2": [79, "第一排有 8 席，每排比前一排多 3 席，第五排有幾席？", "8＋4×3＝20 席。", "從第五排接著排，第七排有幾席？請寫出遞迴關係。", "aₙ₊₁＝aₙ＋3，再加兩次得到 26 席。", "第一排到第五排要加五次嗎？", "只跨過四個間隔。"], "math-72": [32, "五人中選一位隊長、一位副隊長，有幾種選法？", "兩個職位依序有 5 和 4 種選擇，共 20 種。", "同樣五人改選兩位同職代表，有幾組？", "每組被前題算了兩次，所以有 20/2＝10 組。", "任何選兩人的題目都要除以 2 嗎？", "只有互換兩人仍算同一個結果時才除。"], "math-7": [76, "邊長為 x 的正方形，面積對邊長的變化率是多少？", "A＝x²，所以 dA/dx＝2x。", "邊長以每秒 3 公分增加，邊長 4 公分時面積每秒增加多少？", "連鎖律給出 dA/dt＝2x·dx/dt＝24 平方公分／秒。", "代入 4 得到的 8 就是每秒增加量嗎？", "8 描述對邊長的變化率，還要乘上邊長對時間的變化率。"], "phys-8": [47, "在等速行駛的列車內，乘客沿車頭方向 5 秒走 10 公尺，相對車廂的平均速度是多少？", "沿車頭方向 2 m/s。", "列車相對地面向東 15 m/s，車頭朝東，乘客相對地面的平均速度是多少？", "同方向相加，得向東 17 m/s。", "如果乘客轉向車尾，地面觀察者也會看見他往西嗎？", "若相對車廂向西 2 m/s，對地仍向東 13 m/s。"], "phys-49": [13, "重 10 N 的木塊靜止在 30° 斜面上，重力沿斜面的分量是多少？", "10 sin 30°＝5 N，方向沿斜面向下。", "若無其他施力，木塊受到多大的靜摩擦力？", "沿斜面合力為零，故靜摩擦力為沿斜面向上 5 N。", "此時一定達到最大靜摩擦力了嗎？", "只有在即將滑動時才達最大值。"], "phys-14": [15, "2 kg 小車向右以 3 m/s 滑行，動量是多少？", "向右 6 kg·m/s。", "撞上靜止的 1 kg 小車後黏在一起，忽略外力衝量，速度多少？", "總動量仍向右 6 kg·m/s，除以總質量 3 kg，得向右 2 m/s。", "黏在一起後動能也守恆嗎？", "不守恆。總動能由 9 J 變為 6 J。"], "phys-24": [64, "繩波頻率 5 Hz、波長 0.8 m，波速多少？", "v＝fλ＝4 m/s。", "波峰傳到前方 0.4 m 處要多久？這兩點同時的相位差是多少？", "需 0.4/4＝0.1 秒。相距半波長，相位差為 π 弧度（模 2π）。", "傳過去的是同一小段繩子嗎？", "橫波的繩段在原位置上下振動，波形向前傳。"], "phys-0": [1, "水中直立方柱上下底深度差 0.2 m，取水密度 1000 kg/m³、g＝10 m/s²，壓力差多少？", "下底比上底多 ρgΔh＝2000 Pa。", "兩底面積各 0.01 m²，這個壓力差產生多少浮力？", "壓力差乘面積得 20 N，向上。", "把全浸沒的方柱再往下移，浮力會變大嗎？", "在密度均勻的水中，兩底壓力同步增加，壓力差不變。"], "phys-6": [30, "6 V 理想電源接 3 Ω 電阻，電流多少？", "I＝6/3＝2 A。", "再串聯一個 3 Ω 電阻，原電阻的電流變多少？", "總電阻為 6 Ω，整條支路電流變成 1 A。", "串聯後每顆電阻仍各有 6 V 嗎？", "電源的 6 V 由兩顆相同電阻平分，各 3 V。"], "phys-35": [72, "單匝閉合迴路的磁通量在 0.2 秒內均勻增加 0.06 Wb，感應電動勢大小是多少？", "磁通量變化率為 0.3 V。", "若變化來自長 0.5 m 的滑桿在 0.3 T 磁場中運動，桿、速度、磁場互相垂直，速率多少？", "由 BLv＝0.3 V，得 v＝2 m/s。", "桿沿磁場方向移動也有相同結果嗎？", "沒有。速度平行磁場時，磁力項 v×B 為零。"], "phys-5": [84, "焦距 10 cm 的薄凸透鏡，物體在鏡前 30 cm，清晰實像在哪？", "1/v＝1/10−1/30，得鏡後 15 cm。", "再把第二片焦距 10 cm 的凸透鏡放在第一片後方 35 cm，最後的像在哪？", "第一個像在第二片鏡前 20 cm，故最終實像在第二片後方 20 cm。", "第二片的物距是兩片鏡的間距嗎？", "應從第二片量到第一片形成的像。"], "phys-7": [74, "光子能量 5 eV，金屬逸出功 2 eV，光電子最大動能是多少？", "5−2＝3 eV。", "要使最快的光電子也到不了集電極，截止電壓的大小是多少？", "由 eVₛ＝Kmax，截止電壓大小為 3 V。", "固定頻率只增加光強，截止電壓會加倍嗎？", "在單光子光電效應中，單一光子的能量不變，截止電壓不變。"], "chem-2": [13, "某元素兩種同位素質量數為 35、37，原子序都是 17，中子數各是多少？", "分別是 18 和 20。", "若原子數比是 3∶1，以質量數估算平均原子量。", "35×3/4＋37×1/4＝35.5。", "這表示樣品中有質量數 35.5 的原子嗎？", "質量數是整數，35.5 是加權平均值。"], "chem-9": [10, "2H₂＋O₂→2H₂O，3 mol H₂ 和 2 mol O₂ 最多可生成幾 mol 水？", "3 mol H₂ 只需 1.5 mol O₂，氫氣限量，可得 3 mol 水。", "如果實際收集到 2.4 mol 水，產率是多少？", "2.4/3×100%＝80%。", "能用氧氣推算的 4 mol 作分母嗎？", "不能。理論產量由限量試劑決定。"], "chem-6": [71, "將 5 g 食鹽溶在 95 g 水中，質量百分濃度是多少？", "5/(5＋95)×100%＝5%。", "若要配 40 g 同濃度溶液，要秤多少食鹽？", "5% 換成 0.05，乘 40 g 得 2 g。", "5% 就等於每 100 mL 溶液有 5 g 鹽嗎？", "質量百分濃度以 100 g 溶液為基準，要換成體積還需密度。"], "chem-27": [26, "1 mol 理想氣體在 300 K、1 atm 下約占多少體積？取 R＝0.082 L·atm/(mol·K)。", "V＝nRT/P＝24.6 L。", "氣體量不變，保持壓力升溫到 450 K，體積變多少？", "V₂＝24.6×450/300＝36.9 L。", "溫度比能用攝氏度數相除嗎？", "要用絕對溫度 K，攝氏零點並非絕對零度。"], "chem-40": [24, "定容反應 2A→B 中，A 每秒減少 0.08 mol/L，B 每秒增加多少？", "按係數比，B 每秒增加 0.04 mol/L。", "同溫下把 A 初濃度加倍，測得 B 的初生成速率也加倍，對 A 是幾級？", "若其他條件固定且速率與 [A]ⁿ 成正比，2ⁿ＝2，因此是一級。", "看到係數 2 就能判定對 A 是二級嗎？", "總反應係數給出消耗比，反應級數通常須由實驗判定。"], "chem-37": [17, "25°C 稀水溶液中 [H⁺]＝10⁻³ M，pH 是多少？", "pH＝3。", "用同一杯溶液求 pOH 和 [OH⁻]。", "pOH＝14−3＝11，因此 [OH⁻]＝10⁻¹¹ M。", "pH 加 pOH 在任何溫度都是 14 嗎？", "兩者之和為 pKw，水的離子積隨溫度改變。"], "chem-16": [50, "氫原子能階 Eₙ＝−13.6/n² eV，第二能階的能量是多少？", "E₂＝−3.4 eV。", "從這個能階游離至少需吸收多少能量？", "游離終點取 E＝0，至少需 0−(−3.4)＝3.4 eV。", "從基態游離也只需 3.4 eV 嗎？", "基態能量為 −13.6 eV，至少需 13.6 eV。"], "chem-41": [81, "定壓量熱實驗中，0.10 mol 反應物完全反應，溶液吸收 2.0 kJ。忽略熱損與容器吸熱，反應放出多少熱？", "反應系統的焓變為 −2.0 kJ。", "把熱化學方程式改寫為消耗 1.0 mol 同一反應物，對應的焓變是多少？", "反應量放大十倍，ΔH 同比例變成 −20 kJ。", "把方程式反寫時，焓變保留原符號嗎？", "反向反應的焓變大小相同、符號相反。"], "chem-75": [74, "某溶質在有機相與水相的平衡濃度比為 3∶1。各取 10 mL，總溶質 4 mg，有機相有多少？", "兩相等體積，質量比也是 3∶1，有機相有 3 mg。", "把有機相稀釋至 30 mL，用校正線 A＝2.0c（c 用 mg/mL）預測吸光度。", "c＝3/30＝0.10 mg/mL，故 A＝0.20。", "若兩相體積不同，也能直接把濃度比當質量比嗎？", "不能。各相質量等於各自的濃度乘體積。"]};
 function practiceBlock(subject,id) {
   const first=Object.keys(linkedPractice).find(k=>k===subject+'-'+id ||
@@ -11124,7 +11404,7 @@ function practiceBlock(subject,id) {
   const [second,q1,a1,q2,a2,check,reason]=linkedPractice[first];
   const firstId=Number(first.split('-')[1]);
   const step=(label,question,answer)=>'<p><strong>'+label+'</strong>　'+escapeText(question)+'</p>'+
-    '<details class="example-panel"><summary>核對思路</summary><p>'+escapeText(answer)+'</p></details>';
+    geometryMarkup(question)+'<details class="example-panel"><summary>核對思路</summary><p>'+escapeText(answer)+'</p></details>';
   return '<section class="step-box"><h3 class="step-title">接著算同一題</h3>'+
     step(DB[subject].items[firstId].title,q1,a1)+step(DB[subject].items[second].title,q2,a2)+
     step('觀念判斷',check,reason)+'</section>';
@@ -11132,7 +11412,7 @@ function practiceBlock(subject,id) {
 function cardCheck(subject,id) {
   const quiz=Object.values(learningContent[subject]).flatMap(node=>node.quiz).find(q=>q.card===id);
   if(!quiz)return '';
-  return '<div class="step-box"><strong>觀念自測</strong><p>'+escapeText(quiz.prompt)+'</p><ol>'+
+  return '<div class="step-box"><strong>觀念自測</strong><p>'+escapeText(quiz.prompt)+'</p>'+geometryMarkup(quiz.prompt)+'<ol>'+
     quiz.options.map(o=>'<li>'+escapeText(o)+'</li>').join('')+'</ol><details class="example-panel"><summary>核對答案</summary><p>'+
     escapeText(quiz.options[quiz.correct])+'。'+escapeText(quiz.explanation)+'</p></details></div>';
 }
@@ -18052,8 +18332,8 @@ const practiceTemplates = [
   {sub:'math', card:11, title:'一元一次方程', match:/一次方程/i, make:(a,b,c,d)=>[`等式 ${a}x＋${b}＝${a*c+b} 中，x 是多少？`,c,'',`兩邊先減 ${b} 得 ${a}x＝${a*c}，再除以 ${a}。`]},
   {sub:'math', card:0, title:'平方差', match:/乘法公式/i, make:(a,b,c,d)=>[`不用逐項乘，計算 ${10*a+b} × ${10*a-b}。`,100*a*a-b*b,'',`把兩數看成 ${10*a} 加減 ${b}，乘積是 ${10*a}²−${b}²。`]},
   {sub:'math', card:50, title:'折扣', match:/百分/i, make:(a,b,c,d)=>[`定價 ${100*a} 元，打 ${b} 折，實付多少元？`,10*a*b,'元',`折後金額是定價的 ${b}/10，故 ${100*a} × ${b}/10。`]},
-  {sub:'math', card:3, title:'畢氏定理', match:/畢氏/i, make:(a,b,c,d)=>[`直角三角形的兩股長 ${3*a} 與 ${4*a} 公分，斜邊多長？`,5*a,'cm',`斜邊平方為 ${3*a}²＋${4*a}²＝${25*a*a}，取正平方根。`]},
-  {sub:'math', card:19, title:'相似形面積', match:/相似/i, make:(a,b,c,d)=>[`三角形面積為 ${a*b} 平方公分，各邊放大為原來的 ${c} 倍，新面積是多少？`,a*b*c*c,'cm²',`底和高都乘 ${c}，面積因此乘 ${c*c}。`]},
+  {sub:'math', card:3, title:'畢氏定理', match:/畢氏/i, make:(a,b,c,d)=>[`直角三角形的兩股長 ${3*a} 與 ${4*a} 公分，斜邊多長？`,5*a,'cm',`斜邊平方為 ${3*a}²＋${4*a}²＝${25*a*a}，取正平方根。`,geometry.rightTriangle(4*a+' cm',3*a+' cm','？')]},
+  {sub:'math', card:19, title:'相似形面積', match:/相似/i, make:(a,b,c,d)=>[`三角形面積為 ${a*b} 平方公分，各邊放大為原來的 ${c} 倍，新面積是多少？`,a*b*c*c,'cm²',`底和高都乘 ${c}，面積因此乘 ${c*c}。`,geometry.similar(['','',a*b+' cm²'],['','','放大 '+c+' 倍'])]},
   {sub:'math', card:8, title:'連比', match:/連比/i, make:(a,b,c,d)=>[`紅球與白球之比是 ${a}∶${b}，白球與藍球之比是 ${b}∶${c}。若紅球有 ${a*d} 顆，藍球有幾顆？`,c*d,'顆',`白球的份數已相同。一份是 ${a*d} ÷ ${a}＝${d} 顆，藍球占 ${c} 份。`]},
   {sub:'math', card:60, title:'平行線截比例線段', match:/比例線段/i, make:(a,b,c,d)=>[`三條平行線截兩條直線，第一條相鄰兩段依序為 ${a}、${b} cm，第二條對應第一段為 ${a*c} cm。第二段多長？`,b*c,'cm',`兩截線對應段的倍率相同，第二段也要把 ${b} 乘 ${c}。`]},
   {sub:'math', card:2, title:'等差數列', match:/數列/i, make:(a,b,c,d)=>[`首項 ${a}、公差 ${b}，第 ${c+2} 項是多少？`,a+b*(c+1),'',`從首項到指定項跨過 ${c+1} 個間隔，每次加 ${b}。`]},
@@ -18448,15 +18728,15 @@ const toolPracticeContent = (() => {
   const chem = (...args) => register('chem', ...args);
   // Each builder returns the prompt, numerical answer, answer unit, first hint and worked reasoning.
   math(/三角形全等|推理.*證明|證明.*推理/, ['判定三角形全等','對應邊相等'], n=>[
-    `△ABC 和 △DEF 滿足 AB＝DE、AC＝DF、∠A＝∠D。BC＝${n+3} 公分，DE＝${n+1} 公分，DF＝${n+2} 公分。求 △DEF 的周長。`,3*n+6,'公分','哪一條邊沒有直接給長度？找出它在另一個三角形的對應邊。',`由邊角邊得兩三角形全等，EF＝BC＝${n+3}。三邊相加為 ${n+1}＋${n+2}＋${n+3}。`]);
+    `△ABC 和 △DEF 滿足 AB＝DE、AC＝DF、∠A＝∠D。BC＝${n+3} 公分，DE＝${n+1} 公分，DF＝${n+2} 公分。求 △DEF 的周長。`,3*n+6,'公分','哪一條邊沒有直接給長度？找出它在另一個三角形的對應邊。',`由邊角邊得兩三角形全等，EF＝BC＝${n+3}。三邊相加為 ${n+1}＋${n+2}＋${n+3}。`,null,geometry.congruent(['','',(n+3)+' cm'],[(n+1)+' cm',(n+2)+' cm','？'])]);
   math(/中垂線|尺規作圖/, ['中垂線上的點到兩端等距','周長與邊長'],n=>[
-    `用尺規作線段 AB 的中垂線，在上面取一點 P。已知 PA＝${n+5} 公分，△PAB 周長 ${3*n+12} 公分。AB 有多長？`,n+2,'公分','圖上有哪兩條線段必定等長？',`由中垂線性質，PB＝PA＝${n+5}。從周長扣掉兩腰得 AB＝${3*n+12}−2×${n+5}。`]);
+    `用尺規作線段 AB 的中垂線，在上面取一點 P。已知 PA＝${n+5} 公分，△PAB 周長 ${3*n+12} 公分。AB 有多長？`,n+2,'公分','圖上有哪兩條線段必定等長？',`由中垂線性質，PB＝PA＝${n+5}。從周長扣掉兩腰得 AB＝${3*n+12}−2×${n+5}。`,null,geometry.perpendicular((n+5)+' cm')]);
   math(/多項式乘除/, ['分配律','合併同類項'],n=>[
-    `一個長方形兩邊長為 x＋${n} 與 x＋2。剪去面積為 x 的一塊後，剩餘面積寫成 x²＋ax＋b，求 a。`,n+1,'','先展開未剪裁時的面積，再扣掉剪去的部分。',`原面積為 x²＋${n+2}x＋${2*n}。扣掉 x，再合併一次項。`]);
+    `一個長方形兩邊長為 x＋${n} 與 x＋2。剪去面積為 x 的一塊後，剩餘面積寫成 x²＋ax＋b，求 a。`,n+1,'','先展開未剪裁時的面積，再扣掉剪去的部分。',`原面積為 x²＋${n+2}x＋${2*n}。扣掉 x，再合併一次項。`,null,geometry.rectangle('x＋'+n,'x＋2')]);
   math(/多項式加減/, ['去括號與變號','合併同類項'],n=>[
     `將 A＝${n+4}x＋5 和 B＝2x−3 代入 A−2B。化簡後，一次項的係數是多少？`,n,'','先找出括號前的負二會乘到哪兩項。',`−2B＝−4x＋6，與 A 相加為 ${n}x＋11。`]);
   math(/平行線與截角/, ['平行線的同位角','三角形內角和'],n=>[
-    `在 △ABC 的 A 點畫平行於 BC 的直線。以 AB 為截線，與 ∠ABC 同位的角為 ${40+n}°；∠BAC 為 65°。∠ACB 是幾度？`,75-n,'度','先把平行線外面已知的角移回三角形內。',`同位角相等，所以 ∠ABC＝${40+n}°。剩下的內角為 180°−65°−${40+n}°。`]);
+    `在 △ABC 的 A 點畫平行於 BC 的直線。以 AB 為截線，與 ∠ABC 同位的角為 ${40+n}°；∠BAC 為 65°。∠ACB 是幾度？`,75-n,'度','先把平行線外面已知的角移回三角形內。',`同位角相等，所以 ∠ABC＝${40+n}°。剩下的內角為 180°−65°−${40+n}°。`,null,geometry.parallel(40+n)]);
   math(/正負數乘除/, ['整數除法的符號','整數乘法的符號'],n=>[
     `一部升降機以等速下降，${n} 秒內高度改變 −${3*n} 公尺。沿用相同速度，把時間從現在往回推 ${n+1} 秒，當時的位置比現在高幾公尺？`,3*(n+1),'公尺','先記下每秒的有號變化。往回推時，時間差的符號是什麼？',`向上為正，速度為 −${3*n}÷${n}＝−3。時間差為 −${n+1}，高度差為兩負數相乘。`]);
   math(/四分位數|盒狀圖/, ['找上下半部的中位數','四分位距'],n=>[
@@ -18516,9 +18796,9 @@ chem(/混合物的分離|分類、分離與狀態|認識物質/, ['過濾分離�
   const combinations = {math:[], phys:[], chem:[]};
   const combine = (sub, ids, tools, build) => combinations[sub].push({ids, tools, build});
   combine('math',[3,17],['畢氏定理','三角形面積'],n=>[
-    `一張直角三角形紙板，斜邊長 ${5*n} 公分，一股長 ${3*n} 公分。把另一股當底，這張紙板的面積是多少？`,6*n*n,'平方公分','求面積需要哪一對互相垂直的長度？',`另一股為 √(${5*n}²−${3*n}²)＝${4*n} 公分。面積為 ${3*n}×${4*n}÷2。`]);
+    `一張直角三角形紙板，斜邊長 ${5*n} 公分，一股長 ${3*n} 公分。把另一股當底，這張紙板的面積是多少？`,6*n*n,'平方公分','求面積需要哪一對互相垂直的長度？',`另一股為 √(${5*n}²−${3*n}²)＝${4*n} 公分。面積為 ${3*n}×${4*n}÷2。`,null,geometry.rightTriangle('？',3*n+' cm',5*n+' cm')]);
   combine('math',[19,17],['相似形的對應邊比','三角形面積'],n=>[
-    `兩個三角形相似，小三角形的底為 4 公分，高為 3 公分。大三角形對應底為 ${4*n} 公分，大三角形面積比小三角形多多少？`,6*(n*n-1),'平方公分','先找對應邊的倍率，它會如何影響高與面積？',`長度比為 ${n}，大三角形的高為 ${3*n}。大、小面積為 ${6*n*n}、6 平方公分，兩者相減。`]);
+    `兩個三角形相似，小三角形的底為 4 公分，高為 3 公分。大三角形對應底為 ${4*n} 公分，大三角形面積比小三角形多多少？`,6*(n*n-1),'平方公分','先找對應邊的倍率，它會如何影響高與面積？',`長度比為 ${n}，大三角形的高為 ${3*n}。大、小面積為 ${6*n*n}、6 平方公分，兩者相減。`,null,geometry.similar(['4 cm','3 cm','小'],[4*n+' cm','？','大'])]);
   combine('math',[8,2],['比例分配','等差數列求和'],n=>[
     `活動首日有 ${3*n} 人，之後連續兩天每天都比前一天多 3 人。每天都按 1：2 分到甲、乙班。三天合計有多少人次進入甲班？`,3*n+3,'人次','先算三天的總人次，再依班別比例分配。',`三日人次為 ${3*n}＋${3*n+3}＋${3*n+6}＝${9*n+9}。甲班占 1/3。`]);
   combine('phys',[9,3],['速度變化與加速度','動能與速率'],n=>[
@@ -18557,7 +18837,7 @@ chem(/混合物的分離|分類、分離與狀態|認識物質/, ['過濾分離�
   advanced('math',[3,17,50],['畢氏定理','三角形面積','百分率'],n=>[
     `一塊直角三角形土地的斜邊長 ${5*n} m，一股長 ${3*n} m。甲案只能使用全區的 50%；乙案先固定留出 ${n*n} m²，再從剩餘土地取 75% 作種植區。兩案都以每 ${n} m² 為一個完整畦位。問容納畦位較多的方案，比另一方案多幾個完整畦位？只按面積估算。`,
     Math.floor(3.75*n)-3*n,'個','先比較兩案各自的可用面積，再把畦位數分別取整。',
-    `另一股長 ${4*n} m，總面積 ${6*n*n} m²。甲可用 ${3*n*n} m²，乙可用 ${3.75*n*n} m²。兩案各除以 ${n} 後捨去小數，分別有 ${3*n}、${Math.floor(3.75*n)} 個畦位。`]);
+    `另一股長 ${4*n} m，總面積 ${6*n*n} m²。甲可用 ${3*n*n} m²，乙可用 ${3.75*n*n} m²。兩案各除以 ${n} 後捨去小數，分別有 ${3*n}、${Math.floor(3.75*n)} 個畦位。`,null,geometry.rightTriangle('？',3*n+' m',5*n+' m','直角三角形土地')]);
   advanced('math',[2,8,50],['等差級數求和','比例分配','百分率'],n=>{
     const days=n+3;
     const total=t=>t*(10*n+50*(t-1));
@@ -18604,7 +18884,7 @@ chem(/混合物的分離|分類、分離與狀態|認識物質/, ['過濾分離�
   combine('math',[26,17],['兩點距離','三角形面積'],n=>[
     `在直角座標平面上，A(0,0)、B(${3*n},${4*n})、C(${-4*n},${3*n})。已知 AB 與 AC 垂直，以 AB 為底，三角形 ABC 的面積是多少？`,
     12.5*n*n,'平方單位','由端點座標找出兩條垂直線段的長度。',
-    `AB＝AC＝√((3×${n})²＋(4×${n})²)＝${5*n}，面積是兩者相乘再除以 2。`]);
+    `AB＝AC＝√((3×${n})²＋(4×${n})²)＝${5*n}，面積是兩者相乘再除以 2。`,null,geometry.coordTriangle(n)]);
   combine('phys',[0,1],['密度','阿基米德浮力原理'],n=>[
     `一個質量為 ${200*n} g 的均勻固體，密度是 2.0 g/cm³。將整個固體浸在水中，水密度 1.0 g/cm³，取 g＝10 m/s²。固體所受浮力是多少 N？`,
     n,'N','物體完全浸沒時，排開水的體積和物體體積相同。',
@@ -18665,6 +18945,7 @@ chem(/混合物的分離|分類、分離與狀態|認識物質/, ['過濾分離�
   function modelRecipe(sub,id) {
     const [scene,input,output,calc,rule] = appliedProblems[sub][id];
     const tool = DB[sub].items[id].title;
+    const figure = sub==='math'?geometry.model(id):null;
     return {tools:[tool],build:n=>{
       const values=[2,3,4,5,6];
       const a=n, b=shuffle(values.filter(x=>x!==a))[0];
@@ -18675,9 +18956,9 @@ chem(/混合物的分離|分類、分離與狀態|認識物質/, ['過濾分離�
       const unique=values.filter(x=>Math.abs(calc(x)-observed)<=1e-9*Math.max(1,Math.abs(observed))).length===1;
       if (unique && Math.random()<0.5) {
         const move=b>a?'增加':'減少';
-        return [`${scene}。第一次的「${input}」是 2 到 6 的整數，測得「${output}」約為 ${fmt(fa)}。第二次把第一次的「${input}」${move} ${Math.abs(b-a)}，其他設定相同。求第二次的「${output}」。`,fb,'依題目所列單位',`先找出哪個整數輸入符合第一次的「${output}」，再改變輸入。`,`使用 ${rule}。第一次的輸入為 ${a}；第二次變為 ${b}，代入得 ${fmt(fb)}。`,[`先由第一次的「${output}」推回對應的「${input}」`,`把第一次的「${output}」直接當成第二次的「${input}」`]];
+        return [`${scene}。第一次的「${input}」是 2 到 6 的整數，測得「${output}」約為 ${fmt(fa)}。第二次把第一次的「${input}」${move} ${Math.abs(b-a)}，其他設定相同。求第二次的「${output}」。`,fb,'依題目所列單位',`先找出哪個整數輸入符合第一次的「${output}」，再改變輸入。`,`使用 ${rule}。第一次的輸入為 ${a}；第二次變為 ${b}，代入得 ${fmt(fb)}。`,[`先由第一次的「${output}」推回對應的「${input}」`,`把第一次的「${output}」直接當成第二次的「${input}」`],figure];
       }
-      return [`${scene}。甲、乙兩次的「${input}」分別為 ${a}、${b}。以甲為基準，乙的「${output}」減去甲的「${output}」是多少？保留正負號。`,fb-fa,'依題目所列單位',`先分別求出兩次的「${output}」，再依題目指定的順序比較。`,`由 ${rule}，甲得 ${fmt(fa)}，乙得 ${fmt(fb)}。變化量為乙減甲，約 ${fmt(fb-fa)}。`,[`先由甲、乙的條件分別求「${output}」`,`先把甲乙兩次的「${output}」當成同一個數值`]];
+      return [`${scene}。甲、乙兩次的「${input}」分別為 ${a}、${b}。以甲為基準，乙的「${output}」減去甲的「${output}」是多少？保留正負號。`,fb-fa,'依題目所列單位',`先分別求出兩次的「${output}」，再依題目指定的順序比較。`,`由 ${rule}，甲得 ${fmt(fa)}，乙得 ${fmt(fb)}。變化量為乙減甲，約 ${fmt(fb-fa)}。`,[`先由甲、乙的條件分別求「${output}」`,`先把甲乙兩次的「${output}」當成同一個數值`],figure];
     }};
   }
   function pool(sub,scope) {
@@ -19091,7 +19372,7 @@ const firstMoves={
   function drawBook(){
     const q=book?.task;$('book-task').hidden=!q;prepareCalc(null);if(!q)return;
     $('range-message').textContent=book.range.label+' · 已完成 '+book.solved+' 條路線';
-    $('book-text').textContent=q.prompt;$('start').hidden=q.begun;
+    $('book-text').textContent=q.prompt;renderPracticeData($('book-data'),q.data);$('start').hidden=q.begun;
     $('start-list').replaceChildren(...q.moves.map(t=>button(t,()=>{
       if(t!==q.first){
         q.message='再試一次。';q.showHint=true;
@@ -19136,6 +19417,10 @@ function renderPracticeData(host,data) {
   host.hidden=!data;
   if (!data) return;
 
+  if (data.figure) {
+    host.append(renderGeometry(data.figure));
+    return;
+  }
   if (data.graph) {
     const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
     svg.setAttribute('viewBox','0 0 340 174');
@@ -19460,6 +19745,7 @@ const questionBank=(()=>{
    task={lesson,graded:false};
    el('title').textContent=lesson.code+'　'+lesson.title+(lesson.isFollowUp?' · 再試一題':'');
    el('question').textContent=lesson.question;
+   renderPracticeData(el('data'),geometry.authored(lesson.question));
    el('status').textContent='本輪課節自測　第 '+(lessonCount-deck.length)+'／'+lessonCount+' 題';
    const label=document.createElement('label');
    el('check').textContent='看參考解法';
@@ -19501,6 +19787,7 @@ const questionBank=(()=>{
      if(q[0]!==last)break;
    }
    last=q[0];prompt.textContent=q[0];
+   renderPracticeData(el('data'),q[4] || (curSub==='math'?geometry.model(id):null));
    renderAnswer(q[1],q[2],q[3],item.title+' · '+labels[k]);
  }
  function nextCombined(){
@@ -19531,7 +19818,7 @@ const questionBank=(()=>{
    el('check').disabled=false;
    el('status').textContent='本輪首次答對 '+correct+'／'+attempted+' 題';
    renderPracticeData(el('data'),question.data);
-   renderAnswer(question.answer,question.unit,question.solution,level+(question.data?' · 圖表題':' · 綜合題'));
+   renderAnswer(question.answer,question.unit,question.solution,level+(question.data?.figure?' · 幾何圖形題':question.data?' · 圖表題':' · 綜合題'));
  }
  function renderAnswer(answer,unit,solution,title){
    const box=el('inputs');
@@ -19961,7 +20248,7 @@ END OF TERMS AND CONDITIONS
     /Android|iPad|iPhone|iPod|Mobile|Tablet/i.test(navigator.userAgent) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ||
     window.matchMedia('(pointer: coarse) and (hover: none)').matches;
-  const onlineText = '.tb-paper,#detail-content,#bank-title,#bank-question,#tp-heading,#tp-prompt,#tp-choices,#tp-explain,#bank-data,#tp-data';
+  const onlineText = '.tb-paper,#detail-content,#bank-title,#bank-question,#tp-heading,#tp-prompt,#tp-choices,#tp-explain,#bank-data,#tp-data,#fc-book-data';
 
   const onlineCopy = {
     'zh-Hant-TW':['連線翻譯此欄','使用 MyMemory 翻譯教材文字。','已啟用連線翻譯','連線翻譯暫時失敗，可重試。','連線翻譯的使用量已達上限。','內建譯文會直接顯示，其餘段落可用裝置或連線翻譯。'],
