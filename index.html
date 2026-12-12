@@ -1431,11 +1431,15 @@ html:not(.interactive-ready) #problem-workshop:not(:target),html:not(.interactiv
 @media(max-width:37rem){.pw-pair{grid-template-columns:1fr}.pw-controls{grid-template-columns:1fr}.pw-controls>button{justify-self:start}}</style><style>
 #bank-practice-kind,#tp-options{border:0;padding:0;margin:1rem 0;min-width:0}
 #bank-practice-kind legend,#tp-options legend{font-weight:650;margin-bottom:.45rem}
-#bank-practice-kind label,#tp-choices label{display:inline-flex;align-items:center;gap:.4rem;padding:.5em .85em;border:1px solid #9aafb9;border-radius:.5rem;cursor:pointer;line-height:1.5}
-#bank-practice-kind{display:flex;gap:.45rem;flex-wrap:wrap;margin:.65rem 0}
-#bank-practice-kind label{min-height:44px;box-sizing:border-box;margin:0}
+#bank-practice-kind,#tp-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem;width:100%;box-sizing:border-box}
+#bank-practice-kind{margin:.65rem 0}
+#bank-practice-kind label,#tp-choices label{display:flex;align-items:center;gap:.55rem;min-width:0;box-sizing:border-box;margin:0;padding:.65rem .8rem;border:1px solid #9aafb9;border-radius:.5rem;cursor:pointer;line-height:1.45;white-space:normal;overflow-wrap:anywhere}
+#bank-practice-kind label{justify-content:center;text-align:center;min-height:48px}
+#tp-choices{grid-auto-rows:minmax(3.25rem,1fr)}
+#tp-choices>label:nth-child(odd of :not([hidden])):nth-last-child(1 of :not([hidden])){grid-column:1/-1}
 #bank-practice-kind label:has(:checked),#tp-choices label:has(:checked){outline:2px solid currentColor;outline-offset:-2px}
-#tp-choices,.tp-actions,.tp-top{display:flex;gap:.55rem;align-items:center;flex-wrap:wrap}
+#bank-practice-kind label:focus-within,#tp-choices label:focus-within{box-shadow:0 0 0 2px #52796f}
+.tp-actions,.tp-top{display:flex;gap:.55rem;align-items:center;flex-wrap:wrap}
 #tp-choices input,#bank-practice-kind input{width:1.1em;height:1.1em;min-width:0;margin:0;flex:none}
 #tool-practice{border-top:1px solid #a7b8bd;padding-top:.75rem}
 #tp-prompt{font-weight:650;line-height:1.8}
@@ -1445,7 +1449,8 @@ html:not(.interactive-ready) #problem-workshop:not(:target),html:not(.interactiv
 #tp-tip,#tp-verdict,#tp-result{border-inline-start:3px solid #50958c;padding-inline-start:.7em}
 #tp-next{margin-top:.7em}
 #bank-view [hidden]{display:none!important}
-@media(max-width:620px){#tp-choices{display:grid;grid-template-columns:1fr}#tp-choices label{white-space:normal}#bank-view .tp-top{align-items:flex-start}#tool-practice{overflow-wrap:anywhere}}
+@media(max-width:620px){#bank-view .tp-top{align-items:flex-start}#tool-practice{overflow-wrap:anywhere}}
+@media(max-width:480px){#tp-choices{grid-template-columns:minmax(0,1fr)}}
 </style>
 <style>
 </style>
