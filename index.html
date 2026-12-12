@@ -1606,10 +1606,7 @@ button.further-reading-link:is(:hover, :focus-visible),
     font-size:.9rem; line-height:1.55; overflow-wrap:anywhere;
   }
   @media (any-hover:hover) and (min-width:851px) {
-    .study-language-panel::before {
-      content:""; position:absolute; inset-inline:0; bottom:100%;
-      height:calc(.35rem + 1px);
-    }
+    .study-language-panel { top:100%; }
   }
   .study-language-panel select, .study-language-panel button {
     display:block; min-height:44px; margin:0; max-width:100%;
@@ -1841,6 +1838,23 @@ button.further-reading-link:is(:hover, :focus-visible),
         <a id="study-language-online" target="_blank" rel="noopener noreferrer" hidden></a>
       </div>
     </details>
+    <script id="study-language-menu-script">
+    (() => {
+      const labels = document.getElementById('study-language');
+      const languageSummary = labels.querySelector('summary');
+      labels.addEventListener('pointerenter', event => {
+        if (event.pointerType === 'mouse') labels.open = true;
+      });
+      labels.addEventListener('pointerleave', event => {
+        if (event.pointerType === 'mouse') labels.open = false;
+      });
+      document.addEventListener('keydown', event => {
+        if (event.key !== 'Escape' || !labels.open) return;
+        if (labels.contains(document.activeElement)) languageSummary.focus();
+        labels.open = false;
+      });
+    })();
+    </script>
   </div>
   <div class="masthead-nav">
   <details id="subject-menu"><summary>科目</summary><nav class="nav-tabs" aria-label="選擇科目">
@@ -19964,20 +19978,6 @@ END OF TERMS AND CONDITIONS
   };
   const labels = document.getElementById('study-language');
   const select = document.getElementById('study-language-select');
-  const languageSummary = labels.querySelector('summary');
-
-  labels.addEventListener('pointerenter', event => {
-    if (event.pointerType === 'mouse') labels.open = true;
-  });
-  labels.addEventListener('pointerleave', event => {
-    if (event.pointerType === 'mouse') labels.open = false;
-  });
-  document.addEventListener('keydown', event => {
-    if (event.key !== 'Escape' || !labels.open) return;
-    if (labels.contains(document.activeElement)) languageSummary.focus();
-    labels.open = false;
-  });
-
   const menuName = document.getElementById('study-language-name');
   const status = document.getElementById('study-language-status');
   const start = document.getElementById('study-language-start');
