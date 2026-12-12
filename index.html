@@ -3042,6 +3042,13 @@ button.further-reading-link:is(:hover, :focus-visible),
   </div>
 </section></details><details class="hub-subject"><summary>關鍵字搜尋與個人進度</summary><p>用支援 JavaScript 的瀏覽器開啟此檔，可搜尋教材、合併複習目標、儲存進度及調整字體。</p></details></section></div>
 <div class="container">
+  <style>
+  .practice-data{max-width:34rem;margin:0 0 1rem;overflow-x:auto}
+  .practice-data table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+  .practice-data caption{text-align:start;font-weight:700;padding:.4rem 0}
+  .practice-data :is(th,td){text-align:start;padding:.4rem .6rem;border:1px solid currentColor}
+  .practice-data svg{display:block;width:100%;height:auto;max-width:24rem;color:inherit}
+  </style>
   <style>#bank-view .bank-option{display:flex;align-items:baseline;gap:.7rem;padding:.7rem;margin:.4rem 0;border:1px solid #aebdca;border-radius:.5rem;overflow-wrap:anywhere}#bank-view select{max-width:100%}#bank-inputs{overflow-x:auto}#bank-question{font-weight:600}</style>
 <section id="find-tools" hidden aria-labelledby="fc-title">
   <header class="fc-head"><h1 id="fc-title" tabindex="-1">練習找工具</h1><p>先選情境、課本範圍或自己的題目，再挑能從已知條件推到下一個量的工具。</p></header>
@@ -3108,8 +3115,9 @@ button.further-reading-link:is(:hover, :focus-visible),
   <label for="bank-search">搜尋公式<input type="search" id="bank-search" placeholder="輸入公式名稱或算式" autocomplete="off"></label>
 </div>
 <p id="bank-search-status" role="status" hidden></p>
-<div class="plan-tools"><label><span id="bank-card-label">公式</span><select id="bank-card"></select></label><label>難度<select id="bank-difficulty"><option value="basic">基礎・有提示</option><option value="normal" selected>標準・獨立解題</option><option value="hard">挑戰・反推與比較</option></select></label><label>題型<select id="bank-mode"></select></label></div></div>
+<div class="plan-tools"><label><span id="bank-card-label">公式</span><select id="bank-card"></select></label><label>題型<select id="bank-mode"></select></label></div></div>
       </div>
+      <label>難度<select id="bank-difficulty"><option value="basic">基礎・單公式與提示</option><option value="normal" selected>標準・獨立解題</option><option value="hard">挑戰・混合公式</option><option value="expert">進階挑戰・多步綜合</option></select></label>
       <label id="tp-mix-label" hidden>出題組合 <select id="tp-mix"><option value="all">混合出題</option><option value="single">單元內多步題</option><option value="cross">跨單元綜合題</option></select></label>
       <details id="bank-range-picker" class="study-disclosure"><summary>選擇課本範圍</summary><form id="bank-range-form"><label>學段<select name="stage"><option value="junior">國中</option><option value="senior">高中</option></select></label>
   <div class="book-fields">
@@ -3126,6 +3134,7 @@ button.further-reading-link:is(:hover, :focus-visible),
     <div id="bank-original">
       <h3 id="bank-title"></h3>
       <p id="bank-question" tabindex="-1"></p>
+      <div id="bank-data" class="practice-data" hidden></div>
       <form id="bank-form">
         <div id="bank-inputs"></div>
         <div class="bank-actions">
@@ -3138,6 +3147,7 @@ button.further-reading-link:is(:hover, :focus-visible),
     </div>
 <section id="tool-practice" aria-label="選公式練習" hidden>
   <h3 id="tp-heading">讀題選工具</h3><p id="tp-prompt" tabindex="-1"></p>
+  <div id="tp-data" class="practice-data" hidden></div>
   <fieldset id="tp-options"><legend>哪些工具能串成一條解法？可複選，同一工具只勾一次。</legend><div id="tp-choices"></div></fieldset>
   <div id="tp-tool-actions" class="tp-actions"><button type="button" id="tp-check-tools" class="chip-btn">核對選法</button><button type="button" id="tp-hint" class="chip-btn">給我一點提示</button><button type="button" id="tp-skip" class="chip-btn">直接算這題</button></div>
   <p id="tp-tip" role="status" hidden></p><p id="tp-verdict" role="status" hidden></p>
@@ -18521,6 +18531,105 @@ chem(/混合物的分離|分類、分離與狀態|認識物質/, ['過濾分離�
     `鎂和過量的稀鹽酸反應，Mg＋2HCl → MgCl₂＋H₂。若有 ${24*n} g 鎂完全反應，取 Mg 的莫耳質量為 24 g/mol，共消耗幾 mol HCl？`,2*n,'mol','反應式的係數描述哪一種量的比例？',`鎂為 ${24*n}÷24＝${n} mol。每 mol 鎂消耗 2 mol HCl。`]);
   combine('chem',[6,7],['質量百分濃度','溶解度與結晶'],n=>[
     `一杯溶液總質量 ${100*n} g，含鹽 20%（質量百分比）。冷卻後，每 100 g 水最多溶解 20 g 這種鹽；水不蒸發，析出的晶體不含結晶水。析出多少克鹽？`,4*n,'g','先分別算原有的鹽和水。溶解度是用水的質量作基準。',`原有鹽 ${20*n} g、水 ${80*n} g。冷卻後可溶 ${16*n} g，兩者鹽量的差即結晶量。`]);
+  function advanced(sub, ids, tools, build) {
+    combinations[sub].push({ids, tools, build, level:'expert'});
+  }
+  const dataTable = (caption,headers,rows) => ({caption,headers,rows});
+  const speedTable = n => ({
+    ...dataTable('小車的速度與時間',['時間（s）','速度（m/s）'],[[0,2],[n,2+n],[2*n,2+2*n]]),
+    graph:true
+  });
+  combine('math',[28,50],['直線斜率','百分率'],n=>[
+    '依表中資料，求方案乙每公里費用比方案甲低百分之多少？兩方案費用皆與里程呈線性關係。',
+    25,'%','每公里單價來自費用變化量除以里程變化量。',
+    '甲、乙單價分別為 4 元與 3 元。差額除以甲的單價，得 (4−3)÷4×100＝25%。',null,
+    dataTable('兩種租車方案',['里程（km）','方案甲（元）','方案乙（元）'],[[n,20+4*n,30+3*n],[3*n,20+12*n,30+9*n]])]);
+  combine('phys',[9,12],['速度圖斜率','牛頓第二定律'],n=>[
+    `質量為 ${3*n} kg 的小車沿直線運動。依圖表求小車在這段時間所受的合力大小。`,
+    3*n,'N','速度圖的斜率與哪個運動量相等？',
+    `加速度為 (${2+2*n}−2)÷${2*n}＝1 m/s²；合力為 ${3*n}×1 N。`,null,speedTable(n)]);
+  combine('chem',[6,35],['質量百分濃度','混合溶液的質量收支'],n=>[
+    '將表中的兩杯鹽水全部混合，不蒸發也不灑漏。混合後的質量百分濃度是多少？',
+    17.5,'%','按質量加總鹽與溶液，兩杯的百分比不能直接平均。',
+    `兩杯分別含鹽 ${10*n} g 和 ${60*n} g，總質量為 ${400*n} g。鹽占 17.5%。`,null,
+    dataTable('混合前的兩杯鹽水',['樣品','溶液質量（g）','質量百分濃度（%）'],[['甲',100*n,10],['乙',300*n,20]])]);
+
+  advanced('math',[3,17,50],['畢氏定理','三角形面積','百分率'],n=>[
+    `一塊直角三角形土地的斜邊長 ${5*n} m，一股長 ${3*n} m。先保留全區面積的 20% 作通道，再將剩餘面積的 25% 作苗圃。苗圃面積是多少？`,
+    1.2*n*n,'m²','先補出垂直的另一股，留意兩個百分率的基準不同。',
+    `另一股為 ${4*n} m，總面積 ${6*n*n} m²。依序乘 0.8 和 0.25，得 ${1.2*n*n} m²。`]);
+  advanced('math',[2,8,50],['等差級數求和','比例分配','百分率'],n=>[
+    '第四日和前三日遵守同一個等差規律。四日收益合計先扣 20% 作成本，剩餘按甲比乙為 1：3 分配。問甲可分得多少元？',
+    8*n+120,'元','從表格推回公差，再決定比例分配的基準。',
+    `公差為 100 元。四日合計 ${40*n+600} 元，扣除成本後取 1/4，得 ${8*n+120} 元。`,null,
+    dataTable('活動收益紀錄',['天數','收益（元）'],[[1,10*n],[3,10*n+200]])]);
+  advanced('math',[28,12,50],['直線斜率','二元一次聯立方程','百分率'],n=>[
+    '兩個方案的總費用皆與用量呈線性關係。當兩案費用相等時，若甲方案的總費用再打八折，可省多少元？',
+    6*n,'元','先從表中找出斜率與起始費用，再找兩條直線的交點。',
+    `甲為 3x＋${12*n}，乙為 5x。相等時 x＝${6*n}，費用為 ${30*n} 元。八折省 20%。`,null,
+    dataTable('兩種方案的收費',['用量','方案甲（元）','方案乙（元）'],[[n,15*n,5*n],[2*n,18*n,10*n]])]);
+  advanced('phys',[9,12,8],['速度圖斜率','牛頓第二定律','平均速度'],n=>[
+    `質量 4 kg 的小車依圖表沿正向等加速前進。問這段時間內，合力做功多少？可用合力乘上同方向的位移。`,
+    8*n*(n+2),'J','從圖表分別求斜率與平均速度，才能得到合力與位移。',
+    `斜率是 1 m/s²，合力為 4 N。等加速期間平均速度是 ${n+2} m/s，位移 ${2*n*(n+2)} m。兩者相乘。`,null,speedTable(n)]);
+  advanced('phys',[6,29,67],['歐姆定律','電量與電流','焦耳熱'],n=>[
+    '表中甲、乙是兩次獨立的直流實驗，操作時間一樣長，各次電壓維持固定。利用甲的通過電量推算實驗時間，再求乙電阻產生多少焦耳熱。',
+    16*n*n/3,'J','兩次實驗的通電時間相同，通過的電量不一定相同。',
+    `甲的電流為 3 A，通電時間為 ${4*n}÷3 s。乙的電流為 2 A，用 I²Rt 求得 16×${n}²÷3 J。`,null,
+    dataTable('兩次電阻實驗',['實驗','電壓（V）','電阻（Ω）','通過電量（C）'],[['甲',6*n,2*n,4*n],['乙',2*n,n,'未測量']])]);
+  advanced('phys',[3,16,10],['重力位能','功率與效率','等加速度位移'],n=>[
+    `效率為 50% 的電動升降機，用 ${n} 秒將 4 kg 的重物從靜止等加速向上拉，末速為 ${2*n} m/s。取 g＝10 m/s²，忽略其他能量變化。運轉期間平均輸入功率是多少？`,
+    96*n,'W','先求上升距離，再把重力位能與動能的增加都算進輸出。',
+    `位移為 ${n*n} m。位能增加 ${40*n*n} J，動能增加 ${8*n*n} J。有效輸出能量除以效率及時間，得 ${96*n} W。`]);
+  advanced('chem',[8,9,10],['質量換算莫耳數','限量試劑與理論產量','百分產率'],n=>[
+    '鎂與鹽酸反應，Mg＋2HCl → MgCl₂＋H₂。鎂的莫耳質量取 24 g/mol，反應物與實收氫氣見表。氫氣的百分產率是多少？',
+    80,'%','把兩個反應物換算成各自最多可形成的氫氣莫耳數。',
+    `鎂可供 ${2*n} mol 氫氣，鹽酸僅可供 ${n} mol，所以理論產量為 ${n} mol。實收 ÷ 理論產量 × 100＝80%。`,null,
+    dataTable('同一批反應的測量值',['鎂（g）','鹽酸中的 HCl（mol）','實收 H₂（mol）'],[[48*n,2*n,0.8*n]])]);
+  advanced('chem',[6,7,35],['質量百分濃度','溶解度與結晶','混合的質量收支'],n=>[
+    `把 ${100*n} g 的 40% 鹽水與 ${80*n} g 的水混合後冷卻。此溫度下每 100 g 水最多溶解 20 g 鹽。混合與冷卻期間水不蒸發，析出的晶體不含結晶水。問析出幾克鹽？`,
+    12*n,'g','混合前後鹽的總量相同，但溶解度要以混合後的水量為基準。',
+    `鹽重 ${40*n} g，水重 ${60*n}+${80*n}＝${140*n} g。最多溶解 ${28*n} g，因此析出 ${12*n} g。`]);
+  advanced('chem',[0,1,44],['體積莫耳濃度','混合稀釋與取樣','化學計量比'],n=>[
+    `把表列的兩份鹽酸混合，再加水定容至 ${200*n} mL。混勻後取 ${50*n} mL 與過量鎂完全反應：Mg＋2HCl → MgCl₂＋H₂。產生幾 mol H₂？`,
+    0.025*n,'mol','先算混合前兩份鹽酸各有多少 HCl，再追蹤定容後取樣的比例。',
+    `混合後共 ${0.2*n} mol HCl。取出全體的 1/4，依 2:1 反應比得到 ${0.025*n} mol H₂。`,null,
+    dataTable('定容前使用的鹽酸',['來源','溶液體積（mL）','莫耳濃度（mol/L）'],[['甲',50*n,2],['乙',100*n,1]])]);
+
+  combine('math',[26,17],['兩點距離','三角形面積'],n=>[
+    `在直角座標平面上，A(0,0)、B(${3*n},${4*n})、C(${-4*n},${3*n})。已知 AB 與 AC 垂直，以 AB 為底，三角形 ABC 的面積是多少？`,
+    12.5*n*n,'平方單位','由端點座標找出兩條垂直線段的長度。',
+    `AB＝AC＝√((3×${n})²＋(4×${n})²)＝${5*n}，面積是兩者相乘再除以 2。`]);
+  combine('phys',[0,1],['密度','阿基米德浮力原理'],n=>[
+    `一個質量為 ${200*n} g 的均勻固體，密度是 2.0 g/cm³。將整個固體浸在水中，水密度 1.0 g/cm³，取 g＝10 m/s²。固體所受浮力是多少 N？`,
+    n,'N','物體完全浸沒時，排開水的體積和物體體積相同。',
+    `固體體積是 ${100*n} cm³，排開水的質量為 ${100*n} g，也就是 ${n/10} kg。浮力等於排開水的重量。`]);
+  combine('chem',[0,8],['質量換算莫耳數','體積莫耳濃度'],n=>[
+    `稱取 ${5.85*n} g NaCl，加水溶解後定容至 500 mL。NaCl 的莫耳質量取 58.5 g/mol，成品的體積莫耳濃度是多少？`,
+    0.2*n,'mol/L','先把質量換成莫耳數，再把溶液體積換成公升。',
+    `溶質為 ${n/10} mol，除以 0.5 L 得體積莫耳濃度。`]);
+  advanced('math',[6,33,47],['古典機率','條件機率','餘事件的機率'],n=>[
+    `箱中有表列的球，採一次均勻隨機抽取。已知抽出的球不是藍球，求它不是標記球的機率。請填分數或小數。`,
+    5/8,'','先把藍球剔除，再以剩下球為樣本空間檢查標記與否。',
+    `非藍球共有 ${8*n} 顆，其中有標記 ${3*n} 顆。因此所求機率為 1−3/8＝5/8。`,null,
+    dataTable('箱內的球',['顏色','有標記（顆）','無標記（顆）'],[['紅',2*n,3*n],['綠',n,2*n],['藍',4*n,n]])]);
+  advanced('phys',[13,12,10],['動摩擦力','牛頓第二定律','等加速度位移'],n=>[
+    `質量 ${n} kg 的木箱原本已沿水平地面向右滑動，起始速率是 2 m/s。之後維持一個水平向右、大小為 ${5*n} N 的拉力，動摩擦係數為 0.2，取 g＝10 m/s²。接下來 ${n} 秒內前進多少公尺？`,
+    2*n+1.5*n*n,'m','木箱已在滑動。先算摩擦力，再從淨力得到加速度。',
+    `動摩擦力 ${2*n} N 向左，故加速度 3 m/s² 向右。位移等於 2×${n}＋½×3×${n}²。`]);
+  advanced('chem',[0,23,57],['莫耳濃度','溶度積判斷','選擇性沉澱'],n=>[
+    `混合等體積的 A、B 溶液，體積可直接相加。A 含 Ag⁺ ${4*n} mmol/L，B 同時含 Cl⁻ 與 Br⁻，各為 ${2*n} mmol/L。AgCl、AgBr 的 Ksp 在此題模型中分別為 ${4*n*n}×10⁻⁶、${n*n}×10⁻⁶。判斷初始狀態有幾種沉澱的離子積大於其 Ksp？只填數量。`,
+    1,'種','先算混合後、尚未沉澱時的離子濃度，再分別比較兩組離子積。',
+    `混合後 Ag⁺ 為 ${2*n} mmol/L，兩種陰離子各 ${n} mmol/L。兩組離子積都為 ${2*n*n}×10⁻⁶，其中只有 AgBr 高於各自的 Ksp。`]);
+
+  function combined(sub,ids,level) {
+    const allowed=new Set(ids);
+    return combinations[sub].filter(recipe=>(recipe.level || 'hard')===level &&
+      recipe.ids.every(id=>allowed.has(id))).map(recipe=>({
+        recipe,source:recipe.ids.map(id=>DB[sub].items[id].title).join(' ＋ ')
+      }));
+  }
+
   const distractors = {
     math:['兩點距離','圓周長','等比數列求和','古典機率','直線斜率','扇形面積'],
     phys:['電容儲能','浮力與排水量','薄透鏡成像','理想氣體方程','波速與波長','槓桿平衡'],
@@ -18582,7 +18691,7 @@ chem(/混合物的分離|分類、分離與狀態|認識物質/, ['過濾分離�
       lessons[sub].forEach(recipe=>addLesson(null,recipe));
     }
     const cross=[];
-    for (const recipe of combinations[sub]) {
+    for (const recipe of combinations[sub].filter(recipe=>!recipe.level)) {
       const [a,b]=recipe.ids;
       if (!ids.includes(a) || !ids.includes(b)) continue;
       if (!scope) {cross.push({recipe,source:'本科跨單元'});continue;}
@@ -18599,13 +18708,14 @@ chem(/混合物的分離|分類、分離與狀態|認識物質/, ['過濾分離�
   }
   function build(sub,entry) {
     const n=2+Math.floor(Math.random()*5);
-    const [prompt,answer,unit,hint,solution,starts]=entry.recipe.build(n);
+    const [prompt,answer,unit,hint,solution,starts,data]=entry.recipe.build(n);
     const tools=entry.recipe.tools;
     const candidates=[...(nearby.get(tools[0])||[]),...shuffle(distractors[sub])];
-    const extras=[...new Set(candidates)].filter(s=>!tools.includes(s)).slice(0,4-tools.length);
-    return {prompt,answer,unit,hint,solution,starts,tools,options:shuffle([...tools,...extras]),source:entry.source};
+    const optionCount=entry.recipe.level==='expert'?6:4;
+    const extras=[...new Set(candidates)].filter(s=>!tools.includes(s)).slice(0,optionCount-tools.length);
+    return {prompt,answer,unit,hint,solution,starts,data,tools,options:shuffle([...tools,...extras]),source:entry.source};
   }
-  return {pool,build,shuffle};
+  return {pool,build,shuffle,combined};
 })();
 // Numeric values are stored in each quantity's displayed base unit.
 const reasoningTools = (() => {
@@ -19014,6 +19124,54 @@ const firstMoves={
   return {rangeSelected};
 })();
 
+const multiFormulaLevel = level => level==='hard' || level==='expert';
+
+function renderPracticeData(host,data) {
+  host.replaceChildren();
+  host.hidden=!data;
+  if (!data) return;
+
+  if (data.graph) {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
+    svg.setAttribute('viewBox','0 0 340 174');
+    svg.setAttribute('aria-hidden','true');
+    const add = (tag,attributes,text) => {
+      const node = document.createElementNS(svg.namespaceURI,tag);
+      for (const [key,value] of Object.entries(attributes)) node.setAttribute(key,value);
+      if (text!==undefined) node.textContent=text;
+      svg.append(node);
+    };
+    const final = data.rows[data.rows.length-1];
+    const x = value => 42+250*value/final[0];
+    const y = value => 132-96*value/final[1];
+    add('path',{d:'M42 25V132H304',stroke:'currentColor',fill:'none'});
+    add('polyline',{points:data.rows.map(([t,v])=>x(t)+','+y(v)).join(' '),stroke:'currentColor','stroke-width':2,fill:'none'});
+    for (const [t,v] of data.rows) {
+      add('circle',{cx:x(t),cy:y(v),r:3,fill:'currentColor'});
+      add('text',{x:x(t),y:149,'text-anchor':'middle',fill:'currentColor','font-size':12},t);
+      add('text',{x:x(t)+7,y:y(v)-5,fill:'currentColor','font-size':12},v);
+    }
+    add('text',{x:42,y:17,fill:'currentColor','font-size':12},'速度（m/s）');
+    add('text',{x:252,y:168,fill:'currentColor','font-size':12},'時間（s）');
+    host.append(svg);
+  }
+  const table = document.createElement('table');
+  table.createCaption().textContent=data.caption;
+  const header=table.createTHead().insertRow();
+  for (const title of data.headers) {
+    const cell=document.createElement('th');
+    cell.scope='col';
+    cell.textContent=title;
+    header.append(cell);
+  }
+  const body=table.createTBody();
+  for (const values of data.rows) {
+    const row=body.insertRow();
+    for (const value of values) row.insertCell().textContent=Number.isFinite(value)?roundBankAnswer(value):value;
+  }
+  host.append(table);
+}
+
 function createToolPractice() {
   const el = id => document.getElementById('tp-'+id);
   const pane = document.getElementById('tool-practice');
@@ -19030,8 +19188,14 @@ function createToolPractice() {
     tally={tools:0,toolsTried:0,solo:0,answers:0,answersTried:0};
   }
   function next() {
+    const level=document.getElementById('bank-difficulty').value;
     const mix=el('mix').value;
-    if (!deck.length) {
+    renderPracticeData(el('data'),null);
+    if (!deck.length && multiFormulaLevel(level)) {
+      deck=toolPracticeContent.shuffle(toolPracticeContent.combined(subject,
+        scope?.ids || DB[subject].items.map((_,id)=>id),level));
+    }
+    if (!deck.length && !multiFormulaLevel(level)) {
       // Alternate single-lesson work and combinations so a large bank cannot bury cross-lesson work.
       const single=toolPracticeContent.shuffle(pools.single);
       const cross=toolPracticeContent.shuffle(pools.cross);
@@ -19048,7 +19212,7 @@ function createToolPractice() {
     }
     const entry=deck.pop();
     if (!entry) {
-      el('prompt').textContent='這個範圍目前沒有可出的組合，請調整章節範圍。';
+      el('prompt').textContent='這個範圍目前沒有符合難度的公式組合。請擴大課本範圍，或在練習設定降低難度。';
       ['options','tool-actions','form','solution','next'].forEach(id=>el(id).hidden=true);return;
     }
     for(let i=0;i<8;i++) {
@@ -19056,6 +19220,7 @@ function createToolPractice() {
       if(task.prompt!==lastText) break;
     }
     lastText=task.prompt;
+    renderPracticeData(el('data'),task.data);
     hintCount=0;countedTools=false;countedAnswer=false;
     score();el('prompt').textContent=task.prompt;
     const choices=task.options.map(option=>{
@@ -19127,6 +19292,7 @@ function createToolPractice() {
     document.getElementById('bank-question-settings').hidden=active;
     if(active){
       range.textContent=scope?.label || subjectTitles[subject];
+      el('mix-label').hidden=multiFormulaLevel(document.getElementById('bank-difficulty').value) || !pools?.cross.length;
       if(!task && pools)next();
     }else if(oldScopeLabel) range.textContent=oldScopeLabel;
   }
@@ -19135,6 +19301,7 @@ function createToolPractice() {
     render();
   };
   return {
+    difficultyChanged() {reset();render();},
     configure(sub,range,forceCalculation) {
       const key=JSON.stringify([sub,range?.steps.map(row=>row.key)||null]);
       if(key!==scopeKey){
@@ -19154,9 +19321,15 @@ const questionBank=(()=>{
  const toolPractice=createToolPractice();
  const el=id=>document.getElementById('bank-'+id);
  const labels={solve:'情境計算',change:'比較變化',inverse:'反推條件',numeric:'延伸應用'};
+ const isCombined=()=>multiFormulaLevel(difficulty.value);
  const difficulty=el('difficulty');
- try{const saved=localStorage.getItem('practice-difficulty');if(['basic','normal','hard'].includes(saved))difficulty.value=saved}catch{}
- difficulty.onchange=()=>{try{localStorage.setItem('practice-difficulty',difficulty.value)}catch{}setModes()};
+ try{const saved=localStorage.getItem('practice-difficulty');if(['basic','normal','hard','expert'].includes(saved))difficulty.value=saved}catch{}
+ difficulty.onchange=()=>{
+   try{localStorage.setItem('practice-difficulty',difficulty.value)}catch{}
+   if(isCombined() && el('card').value==='lesson' && pool.length) el('card').value='';
+   setModes();
+   toolPractice.difficultyChanged();
+ };
  let subject='', scope=null, deck=[], task, attempted=0, correct=0, last='';
  let lessonCount=0;
  function shuffle(list){
@@ -19241,17 +19414,16 @@ const questionBank=(()=>{
    el('formula-tools').hidden = !rangeIds.length;
    el('card-label').textContent = scope ? '練習內容' : '公式';
    el('clear').hidden = !scope;
-   chooseCategory(scope && id === '' ? 'lesson' : String(id));
+   chooseCategory(scope && id === '' && (!isCombined() || !rangeIds.length) ? 'lesson' : String(id));
    toolPractice.configure(curSub,scope,id!=='');
  }
  function setModes(){
    const selected=el('card').value;
    const lessonMode=selected==='lesson';
-   difficulty.closest('label').hidden=lessonMode;
-   el('mode').closest('label').hidden=lessonMode;
+   el('mode').closest('label').hidden=lessonMode || isCombined();
    el('check').textContent=lessonMode?'查看解析':'核對答案';
    el('next').textContent=lessonMode && scope.steps.length===1 && !scope.steps[0].followUp?'重做本題':'下一題 →';
-   if (lessonMode) {
+   if (lessonMode || isCombined()) {
      el('mode').replaceChildren();
      reset();
      return;
@@ -19295,7 +19467,11 @@ const questionBank=(()=>{
    el('check').disabled=false;
  }
  function next(){
-   if (el('card').value==='lesson') { nextLesson(); return; }
+   renderPracticeData(el('data'),null);
+   el('next').hidden=false;
+   el('check').hidden=false;
+   if (el('card').value==='lesson' && !(isCombined() && !rangeIds.length)) { nextLesson(); return; }
+   if (isCombined()) { nextCombined(); return; }
    const selected=el('card').value, kind=el('mode').value, group=DB[curSub].items;
    if(!deck.length)deck=shuffle((selected===''?pool:[+selected]).flatMap(id=>modes(id).filter(k=>!kind||kind===k).map(k=>[id,k])));
    const [id,k]=deck.pop(), item=group[id];
@@ -19319,18 +19495,52 @@ const questionBank=(()=>{
      if(q[0]!==last)break;
    }
    last=q[0];prompt.textContent=q[0];
-   el('title').textContent=item.title+' · '+labels[k];
+   renderAnswer(q[1],q[2],q[3],item.title+' · '+labels[k]);
+ }
+ function nextCombined(){
+   const selected=el('card').value;
+   if(!deck.length) {
+     deck=shuffle(toolPracticeContent.combined(curSub,pool,difficulty.value)
+       .filter(({recipe})=>selected==='' || recipe.ids.includes(Number(selected))));
+   }
+   const entry=deck.pop();
+   if(!entry){
+     task=null;
+     el('title').textContent='這個範圍目前沒有符合難度的公式組合';
+     el('question').textContent='請擴大範圍、放寬公式分類，或選擇較低難度。';
+     for(const id of ['inputs','feedback','status']) el(id).replaceChildren();
+     el('feedback').hidden=true;
+     el('check').hidden=true;
+     el('next').hidden=true;
+     return;
+   }
+   const level=difficulty.value==='expert'?'進階挑戰':'挑戰';
+   let question=toolPracticeContent.build(curSub,entry);
+   for(let count=0;count<8 && question.prompt===last;count++) question=toolPracticeContent.build(curSub,entry);
+   last=question.prompt;
+   task={hint:question.hint,graded:false};
+   el('question').textContent=question.prompt;
+   el('feedback').replaceChildren();
+   el('feedback').hidden=true;
+   el('check').disabled=false;
+   el('status').textContent='本輪首次答對 '+correct+'／'+attempted+' 題';
+   renderPracticeData(el('data'),question.data);
+   renderAnswer(question.answer,question.unit,question.solution,level+(question.data?' · 圖表題':' · 綜合題'));
+ }
+ function renderAnswer(answer,unit,solution,title){
+   const box=el('inputs');
+   el('title').textContent=title;
    el('check').textContent='核對答案';
    box.innerHTML='<label for="bank-answer">答案</label><div class="bank-answer"><input id="bank-answer" name="answer" required autocomplete="off" aria-describedby="bank-answer-format"><span></span></div><small id="bank-answer-format">可填分數或小數，近似值取到小數第三位。</small>';
-   box.querySelector('.bank-answer span').textContent=q[2] || '';
-   task.answer=q[1];
-   const rounded=roundBankAnswer(q[1]);
-   const exactToThree=Math.abs(q[1]-rounded)<=Number.EPSILON*Math.max(1,Math.abs(q[1]))*4;
-   task.reason=q[3]+(exactToThree?' 答案為 ':' 答案取至小數第三位為 ')+rounded+(q[2]?' '+q[2]:'')+'。';
+   box.querySelector('.bank-answer span').textContent=unit || '';
+   task.answer=answer;
+   const rounded=roundBankAnswer(answer);
+   const exactToThree=Math.abs(answer-rounded)<=Number.EPSILON*Math.max(1,Math.abs(answer))*4;
+   task.reason=solution+(exactToThree?' 答案為 ':' 答案取至小數第三位為 ')+rounded+(unit?' '+unit:'')+'。';
  }
  el('form').onsubmit=e=>{
    e.preventDefault();
-   if(task.graded)return;
+   if(!task || task.graded)return;
    const box=el('inputs'), feedback=el('feedback');
    if (task.lesson) {
      const heading=document.createElement('strong');
@@ -19371,7 +19581,7 @@ const questionBank=(()=>{
    hintButton.className='chip-btn';
    hintButton.textContent='再看看';
    const tip=document.createElement('p');
-   tip.textContent='先確認題目要求的量與答案單位，再核對代入的數值。若答案是近似值，最後一步再四捨五入。';
+   tip.textContent=task.hint || '先確認題目要求的量與答案單位，再核對代入的數值。若答案是近似值，最後一步再四捨五入。';
    hint.append(hintButton,tip);
    const solution=document.createElement('details');
    solution.className='study-disclosure';
@@ -19745,7 +19955,7 @@ END OF TERMS AND CONDITIONS
     /Android|iPad|iPhone|iPod|Mobile|Tablet/i.test(navigator.userAgent) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ||
     window.matchMedia('(pointer: coarse) and (hover: none)').matches;
-  const onlineText = '.tb-paper,#detail-content,#bank-title,#bank-question,#tp-heading,#tp-prompt,#tp-choices,#tp-explain';
+  const onlineText = '.tb-paper,#detail-content,#bank-title,#bank-question,#tp-heading,#tp-prompt,#tp-choices,#tp-explain,#bank-data,#tp-data';
 
   const onlineCopy = {
     'zh-Hant-TW':['連線翻譯此欄','使用 MyMemory 翻譯教材文字。','已啟用連線翻譯','連線翻譯暫時失敗，可重試。','連線翻譯的使用量已達上限。','內建譯文會直接顯示，其餘段落可用裝置或連線翻譯。'],
