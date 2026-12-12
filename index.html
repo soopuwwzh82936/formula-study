@@ -521,7 +521,10 @@ body:has(> #syllabus-audit:target)>#learning-app,body:has(> #syllabus-audit:targ
 
 .interactive-ready body.show-audit > #learning-app,.interactive-ready body.show-audit > #lesson-pages{display:none!important}
 </style><style>
-#learning-app { --study-frame-width:1050px;--study-frame-gutter:1rem;overflow-wrap:break-word }
+#learning-app { --study-frame-width:1050px;--study-frame-gutter:1rem;
+  --study-frame-content:calc(var(--study-frame-width) - 2 * var(--study-frame-gutter));
+  --study-frame-inset:max(var(--study-frame-gutter),calc((100% - var(--study-frame-content)) / 2));
+  overflow-wrap:break-word }
 #learning-app > header { scroll-margin-top:0 }
 #learning-app header a.nav-btn { display:inline-flex; align-items:center; text-decoration:none }
 #study-switch a { display:inline-flex; align-items:center; text-decoration:none }
@@ -1265,21 +1268,21 @@ body:is(.show-audit,:has(> #syllabus-audit:target)) .masthead-nav {display:none!
 .tb-chapter summary b {display:block;font-size:1.05rem}.tb-chapter summary small {display:block;color:#53665c;line-height:1.55;margin-top:.15rem;font-size:.88rem}
 .tb-sections {list-style:none;margin:0;padding:0 0 1rem}.tb-sections a {display:flex;align-items:baseline;gap:.8rem;text-decoration:none;color:#254a43;padding:.42rem .5rem;border-radius:.25rem}.tb-sections a:hover,.tb-sections a[aria-current=page] {background:#e6f0e9}
 .tb-sections .tb-number {flex:none;min-width:2.4em;color:#50695f;font-variant-numeric:tabular-nums}
-.tb-shell:has(> #tb-reader:not([hidden])) {
-  max-width:none;margin:.75rem 0 3rem;padding-inline:clamp(.75rem,1.3vw,1.25rem);
-}
+.tb-shell:has(> #tb-reader:not([hidden])) {max-width:none;margin:.75rem 0 3rem;padding-inline:0}
 .tb-read-layout {
-  --tb-rail-width:clamp(6.5rem,8vw,8rem);
-  --tb-layout-gap:clamp(.65rem,1vw,1rem);
-  display:grid;align-items:start;gap:var(--tb-layout-gap);
-  grid-template-columns:max(var(--tb-rail-width),calc((100% - var(--study-frame-width)) / 2 + var(--study-frame-gutter) - var(--tb-layout-gap))) minmax(0,1fr);
+  display:grid;align-items:start;
+  grid-template-columns:var(--study-frame-inset) minmax(0,1fr) var(--study-frame-inset);
 }
-.tb-rail {position:sticky;top:1rem;width:var(--tb-rail-width);justify-self:end;max-height:calc(100vh - 2rem);overflow:auto;font-size:.89rem;overflow-wrap:anywhere}
+.tb-rail {
+  position:sticky;top:1rem;width:min(8rem,calc(100% - 1.5rem));justify-self:end;
+  margin-inline-end:.75rem;max-height:calc(100vh - 2rem);overflow:auto;
+  font-size:.89rem;overflow-wrap:anywhere;
+}
 .tb-rail summary {font-weight:700;cursor:pointer;padding:.55rem .2rem;color:var(--book-accent)}
 .tb-rail .tb-sections a {gap:.35rem;padding-inline:.2rem}
 .tb-rail .tb-number {min-width:1.65em}
 .tb-paper {
-  min-width:0;max-width:72rem;width:100%;box-sizing:border-box;
+  min-width:0;width:100%;box-sizing:border-box;
   background:#fffefa;border:1px solid #dbdfd5;border-top:4px solid var(--book-accent);
   border-radius:2px;padding:clamp(.9rem,2.2vw,2rem);line-height:1.8;overflow-wrap:anywhere;
 }
@@ -1308,12 +1311,22 @@ body:is(.show-audit,:has(> #syllabus-audit:target)) .masthead-nav {display:none!
 :root:not(.interactive-ready) .tb-volume:not(:target) {display:none}
 :root:not(.interactive-ready) body:has(:target):not(:has(#learning-app:target,#textbook-view:target)) #tb-shelf {display:none}
 :root:not(.interactive-ready) #textbook-view:has(.tb-volume:target) #tb-shelf {display:none}
+@media(max-width:1279px) {
+  .tb-read-layout {
+    width:calc(100% - 2 * var(--study-frame-gutter));
+    max-width:var(--study-frame-content);margin-inline:auto;
+    grid-template-columns:minmax(0,1fr);gap:.4rem;
+  }
+  .tb-rail {
+    position:static;width:auto;justify-self:stretch;margin:0;
+    display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;
+    gap:.65rem;max-height:none;overflow:visible;
+  }
+  .tb-rail summary {display:list-item;min-height:42px;box-sizing:border-box;align-content:center}
+  .tb-rail details[open] .tb-sections {max-height:17rem;overflow:auto}
+}
 @media(max-width:760px) {
  .tb-shell {margin:1rem auto 2rem;padding:0 .75rem}
- .tb-read-layout {grid-template-columns:minmax(0,1fr);gap:.4rem}
- .tb-rail {position:static;width:auto;justify-self:stretch;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;gap:.65rem;max-height:none;overflow:visible}
- .tb-rail summary {display:list-item;min-height:42px;box-sizing:border-box;align-content:center}
- .tb-rail details[open] .tb-sections {max-height:17rem;overflow:auto}
  .tb-shelf-intro h1 {margin-bottom:.35rem}.tb-jacket {padding:1rem 1rem .75rem 1.3rem}
  #study-switch {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.12rem}
  #study-switch a[data-study-view] {white-space:normal;text-wrap:balance;text-align:center}
@@ -1326,7 +1339,7 @@ body:is(.show-audit,:has(> #syllabus-audit:target)) .masthead-nav {display:none!
  .tb-cover-footer {grid-column:1/-1;margin-top:.5rem;padding-top:.4rem}
  .tb-chapter>summary {gap:.45rem}.tb-paper {padding:.8rem}
 }
-@media print {.tb-rail,.tb-turn,.tb-volume-actions,.tb-back,.tb-paper .tb-navlink {display:none}.tb-read-layout {display:block}.tb-shell,.tb-shell:has(> #tb-reader:not([hidden])),.tb-paper {max-width:none;margin:0;padding:0;border:0}}
+@media print {.tb-rail,.tb-turn,.tb-volume-actions,.tb-back,.tb-paper .tb-navlink {display:none}.tb-read-layout {display:block;width:auto;max-width:none}.tb-shell,.tb-shell:has(> #tb-reader:not([hidden])),.tb-paper {max-width:none;margin:0;padding:0;border:0}}
 .tb-shell h1:focus {outline:none}
 #learning-app:has(#textbook-view:not([hidden]) #tb-shelf:not([hidden])) header .nav-btn.active {background:transparent;color:#e1ebee}
 :root:not([style*="--text-font"]) .tb-shell {--book-heading:"Songti TC","Noto Serif TC","PMingLiU","Microsoft JhengHei",serif}
@@ -1500,7 +1513,7 @@ html:not(.interactive-ready) #problem-workshop:not(:target),html:not(.interactiv
 #learning-app #study-switch {
   display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:stretch;
   width:calc(100% - 2 * var(--study-frame-gutter));
-  max-width:calc(var(--study-frame-width) - 2 * var(--study-frame-gutter));
+  max-width:var(--study-frame-content);
   box-sizing:border-box;gap:0;padding:0;margin:0 auto;
 }
 @media(max-width:759px){
@@ -17833,7 +17846,7 @@ const courseBook=(()=>{
   }
   function outline(lesson,onPath){
     const rows=lesson.chapter.sections.map(l=>'<li><a href="'+(onPath?pathHash(l):courseHash(l.sub,l.id))+'"'+(l===lesson?' aria-current="page"':'')+'><span class="tb-number">'+l.chapter.number+'.'+l.part+'</span>'+escapeText(l.title)+'</a></li>');
-    return '<aside class="tb-rail">'+(onPath?'<a class="tb-back" href="#path-'+lesson.sub+'">← '+subjectTitles[lesson.sub]+'自學路線</a>':volumeLink(lesson.sub,'← '+subjectTitles[lesson.sub]+'目錄'))+'<details'+(matchMedia('(min-width:761px)').matches?' open':'')+'><summary>本章各節</summary><ol class="tb-sections">'+rows.join('')+'</ol></details></aside>';
+    return '<aside class="tb-rail">'+(onPath?'<a class="tb-back" href="#path-'+lesson.sub+'">← '+subjectTitles[lesson.sub]+'自學路線</a>':volumeLink(lesson.sub,'← '+subjectTitles[lesson.sub]+'目錄'))+'<details'+(matchMedia('(min-width:1280px)').matches?' open':'')+'><summary>本章各節</summary><ol class="tb-sections">'+rows.join('')+'</ol></details></aside>';
   }
   function guidedExample(sub,id){
     const [scene,given,wanted,calculate,rule]=appliedProblems[sub][id];
