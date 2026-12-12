@@ -11154,10 +11154,14 @@ const geometry = (() => {
       const widths=kind==='shadow'?[48,75]:[75,112.5];
       for(const [i,w] of widths.entries()){
         const x=i?228:52, y=132, h=kind==='shadow'?w*1.5:kind==='right'?w/Math.sqrt(3):w*.72;
-        const [base,alt,top]=i?big:small;
+        const [base,alt,top,split]=i?big:small;
         const a=[x,y],b=[x+w,y],c=[kind==='normal'?x+w*.34:x,y-h],f=[c[0],y];
         g.poly([a,b,c]);if(kind==='normal')g.line([c,f],true);
         right(g,f);
+        if(split){
+          const p=[x+w/3,y];g.line([c,p]);
+          label(g,mid(a,p),'1 份',0,18);label(g,mid(p,b),'2 份',0,18);
+        }
         label(g,mid(a,b),base,0,18);label(g,mid(c,f),alt,kind==='shadow'?-30:21);
         label(g,c,top,12,-10);
       }
@@ -18907,6 +18911,157 @@ chem(/混合物的分離|分類、分離與狀態|認識物質/, ['過濾分離�
     80*n,'mL','把兩個 Ksp 換成對同一個 Ag⁺ 濃度的限制，再檢查允許的區間。',
     `定容後兩種陰離子均為 0.001 mol/L。Ag⁺ 必須大於 0.001 且至多 0.0024 mol/L。取上限乘 ${roundBankAnswer(0.2*n)} L，得 ${roundBankAnswer(0.48*n)} mmol Ag⁺；濃度是 6 mmol/L，最多取 ${80*n} mL，剩下 ${20*n} mL 以水補足。`]);
 
+
+  // Distinct prompts share the same scope requirements, not just the same input numbers.
+  function advancedSeries(sub,ids,tools,...builders) {
+    for(const build of builders)advanced(sub,ids,tools,build);
+  }
+
+  advancedSeries('math',[3,17,50],['畢氏定理','三角形面積','百分率'],
+    n=>[
+      `用邊長 ${3*n} m 的圍牆作為一股，設計直角三角形場地。斜邊只能選 ${4*n}、${5*n}、${6*n} m，場地須先留出 20% 才能使用。可用面積至少 ${4*n*n} m² 時，斜邊最短要幾公尺？`,
+      5*n,'m','先把可用面積門檻還原成總面積，再換成未知一股的最低長度。',
+      `總面積至少 ${5*n*n} m²，因此另一股至少 (10/3)×${n} m。斜邊 ${4*n} m 時另一股是 √7×${n} m，未達標；斜邊 ${5*n} m 時另一股是 ${4*n} m，已達標。`,null,
+      geometry.rightTriangle('？',3*n+' m','候選斜邊')],
+    n=>[
+      `甲、乙兩塊地都是直角三角形，尺寸見表。甲已規劃把 25% 留作通道，乙希望保有與甲相同的可用面積。乙應保留它自己面積的百分之多少作通道？`,
+      85,'%','兩塊地的總面積不同，先找出兩者各自未標的一股。',
+      `甲的另一股是 ${4*n} m，總面積 ${6*n*n} m²，可用 ${4.5*n*n} m²。乙的另一股是 ${12*n} m，總面積 ${30*n*n} m²，應保留 (1−4.5/30)×100＝85%。`,null,
+      dataTable('兩塊地的尺寸',['地塊','一股（m）','斜邊（m）'],[['甲',3*n,5*n],['乙',5*n,13*n]])]);
+
+  advancedSeries('math',[2,8,50],['等差級數求和','比例分配','百分率'],
+    n=>[
+      `某活動五天日收入呈等差。第 2 天收入 ${(n+2)*100} 元，第 4 天收入 ${(n+6)*100} 元。五天總收入先扣固定場租 500 元，再按甲比乙＝2：3 分配。若乙的分成另扣 10% 手續費，乙實收多少？`,
+      270*(n+3),'元','偶數日的資料能推出居中的第 3 天。手續費以乙的分成為基準。',
+      `第 3 天是 ${(n+4)*100} 元，五天合計 ${500*(n+4)} 元。扣場租後取 3/5，再乘 0.9，得 ${270*(n+3)} 元。`],
+    n=>[
+      `四天收入依等差規律，首日 ${200*n} 元，相鄰差 100 元。方案甲先把四天總額扣 10%，再取剩餘的 1/3；方案乙先把前兩天總額扣 25%，再取剩餘的 2/3。兩個方案的實收差多少元？`,
+      40*n+130,'元','分別找兩個方案的計算基準：四天總和與前兩天總和。',
+      `四天合計 ${800*n+600} 元，甲最後取 30%，得到 ${240*n+180} 元。前兩天合計 ${400*n+100} 元，乙最後取 50%，得到 ${200*n+50} 元。相差 ${40*n+130} 元。`]);
+
+  advancedSeries('math',[28,12,50],['直線斜率','二元一次聯立方程','百分率'],
+    n=>[
+      `甲、乙的原價都與用量呈線性關係，資料見表。甲對整筆費用加收 20%，乙維持原價。用量為多少時，兩案實付恰好相同？`,
+      9*n,'','把百分率調整套在整條甲的收費關係上，再求兩條線的交點。',
+      `由表得甲原價 2x＋${12*n}、乙原價 4x。解 1.2×(2x＋${12*n})＝4x，得 x＝${9*n}。`,null,
+      dataTable('原價紀錄',['用量','甲（元）','乙（元）'],[[n,14*n,4*n],[2*n,16*n,8*n]])],
+    n=>[
+      `兩家運送費皆與件數呈線性關係。甲、乙原價相同的件數記作基準。若公司實際要運基準件數的 150%，甲在該單原價可折 25%，乙無折扣。此時較便宜的一家比另一家省多少？`,
+      18*n,'元','先找基準件數；折扣只套在實際件數的甲方案上。',
+      `由表得甲為 4x＋${16*n}、乙為 8x，交於 x＝${4*n}。實際 x＝${6*n}，甲實付 ${30*n} 元，乙 ${48*n} 元，因此差 ${18*n} 元。`,null,
+      dataTable('運送原價',['件數','甲（元）','乙（元）'],[[n,20*n,8*n],[2*n,24*n,16*n]])]);
+
+  advancedSeries('math',[6,33,47],['古典機率','條件機率','餘事件的機率'],
+    n=>[
+      '表中每顆球等可能抽出。甲先只剔除藍色有記號的球，乙則先剔除所有有記號的球。各抽一顆，求兩個人抽到藍球的機率相差多少個百分點。',
+      100*(1/2-1/3),'百分點','比較兩種剔除規則後，留下的藍球數相同，但總球數不同。',
+      `甲剩 ${6*n} 顆，藍色 ${2*n} 顆；乙剩 ${4*n} 顆，藍色也是 ${2*n} 顆。相差 (1/2−1/3)×100。`,null,
+      dataTable('抽球前的分類',['顏色','有記號','無記號'],[['紅',2*n,2*n],['藍',3*n,2*n]])],
+    n=>[
+      '從箱中不放回抽兩顆球。已知至少一顆有標記，這兩顆都標記的機率是多少？可填分數。每顆球被抽到的機會相同。',
+      (3*n-1)/(13*n-1),'','條件範圍要扣掉兩顆都沒標記的情況，且第二抽的分母少一顆。',
+      `比較有序抽法：兩顆都標記有 ${3*n}×${3*n-1} 種。至少一顆標記有 ${8*n}×${8*n-1}−${5*n}×${5*n-1} 種。相除即可。`,null,
+      dataTable('球數',['狀態','顆數'],[['有標記',3*n],['無標記',5*n]])]);
+
+  advancedSeries('phys',[9,12,8],['速度圖斜率','牛頓第二定律','平均速度'],
+    n=>[
+      `同一小車沿直線運動，每次操作的加速度皆維持固定。甲操作的位移已量到，且所受合力為 8 N。求乙操作所受合力的大小。`,
+      4,'N','甲的平均速度和位移能推出操作時間，再求質量；乙用自己的時間。',
+      `甲平均速度是 ${4*n} m/s，時間 ${2*n} s，加速度 2 m/s²，車的質量是 4 kg。乙加速度 −1 m/s²，合力大小 4 N。`,null,
+      dataTable('兩次操作',['操作','起點速度（m/s）','終點速度（m/s）','位移（m）','時間（s）'],[['甲',2*n,6*n,8*n*n,'未測量'],['乙',6*n,3*n,'未測量',3*n]])],
+    n=>[
+      `同一小車每次都先以 ${2*n} m/s 正向行進。試車時對它施加恆定反向合力 ${3*n} N，${2*n} s 後剛好停止。另一段道路僅剩 ${n*n} m，要從同一初速恰好停在道路終點，反向合力至少要幾 N？`,
+      6*n,'N','先由試車推出質量，再用第二段的平均速度和位移找可用的煞車時間。',
+      `試車加速度大小為 1 m/s²，質量是 ${3*n} kg。目標路段的平均速度為 ${n} m/s，停車時間須為 ${n} s，減速度大小 2 m/s²，故合力大小 ${6*n} N。`]);
+
+  advancedSeries('phys',[6,29,67],['歐姆定律','電量與電流','焦耳熱'],
+    n=>[
+      `兩個歐姆電阻依序接上同一電源。第一段電壓為 ${6*n} V，第一個電阻為 ${2*n} Ω，通電 ${n} s。兩段累計通過的電量是 ${9*n} C。第二段改用 ${3*n} Ω 的電阻及 ${3*n} V 電壓。第二段單獨產生多少焦耳熱？`,
+      18*n*n,'J','先找第一段占去的電量，再用第二段電流反推時間。',
+      `第一段電流 3 A、通過 ${3*n} C，所以第二段通過 ${6*n} C。此時電流 1 A，時間 ${6*n} s。以 I²Rt 得 ${18*n*n} J。`],
+    n=>[
+      `兩個定值電阻各由固定電壓供電，獨立開始。甲的電阻 ${n} Ω、電壓 ${3*n} V。乙在 ${2*n} s 內通過 ${4*n} C，電壓為 ${4*n} V。若甲總焦耳熱必須等於乙，甲需要通電多久？`,
+      16*n/9,'s','乙的電流由電量決定，再由電壓求電阻。甲乙的耗電功率不相同。',
+      `乙電流 2 A、電阻 ${2*n} Ω，焦耳熱 ${16*n*n} J。甲電流 3 A，每秒產生 ${9*n} J，因此時間為 16×${n}÷9 秒。`]);
+
+  advancedSeries('phys',[3,16,10],['力學能變化','功率與效率','等加速度位移'],
+    n=>[
+      `同一輛質量 2 kg 的模型車從靜止等加速上坡，坡道每走 5 m 上升 1 m。想在 ${n} 秒內行進 ${5*n*n} m。若馬達在這段時間平均輸入 ${450*n} W，取 g＝10 m/s²，至少要達到多少百分比的效率才足夠？忽略其餘能量項。`,
+      (120/450)*100,'%','位移與時限決定末速；有效能量包含升高和加速兩部分。',
+      `末速 ${10*n} m/s，升高 ${n*n} m。動能與位能共增加 ${120*n*n} J，輸入為 ${450*n*n} J，兩者相除得所需效率。`],
+    n=>[
+      `質量 ${n} kg 的重物在 2 秒內由靜止等加速上升 ${4*n} m。馬達可選甲或乙，兩方案的平均輸入功率相同，效率分別 40% 與 60%。要讓效率較低的方案也能完成操作，平均輸入功率至少須多少？取 g＝10 m/s²。`,
+      (40*n*n+8*n*n*n)/.8,'W','先求完成這次運動需要的有效能量，再用較低效率推回最低輸入功率。',
+      `位移除以時間得平均速度 ${2*n} m/s，末速 ${4*n} m/s。位能加動能為 ${40*n*n}＋${8*n*n*n} J。換算功率時除以 2 秒再除以 0.4。`]);
+
+  advancedSeries('phys',[13,12,10],['靜摩擦與動摩擦','牛頓第二定律','等加速度位移'],
+    n=>[
+      `質量 ${n} kg 的箱子起初靜止，在水平地面受恆定水平拉力。靜、動摩擦係數分別為 0.3、0.2。希望箱子在 ${n} 秒後至少移動 ${n*n} m；可選拉力 ${2*n}、${3*n}、${4*n}、${5*n} N。取 g＝10 m/s²，哪個是能完成要求的最小拉力？`,
+      4*n,'N','先找能離開靜止的範圍，再由目標位移回推運動中的加速度。',
+      `拉力須大於最大靜摩擦力 ${3*n} N。目標位移對應加速度 2 m/s²；動摩擦力 ${2*n} N，故需至少 ${4*n} N，且可啟動。`],
+    n=>[
+      `箱子以 ${2*n} m/s 向右滑。此時加上向左的水平力，使它在 ${n/2} 秒後剛好停下。箱子質量 ${n} kg，動摩擦係數 0.1、靜摩擦係數 0.4，取 g＝10 m/s²。若此力在停下後仍施加，箱子從加力到保持靜止的總位移是多少？`,
+      n*n/2,'m','由停止時刻反推外力，再檢查停下後的靜摩擦是否能平衡該外力。',
+      `減速度大小為 4 m/s²，動摩擦提供 ${n} N，外力 ${3*n} N。它小於最大靜摩擦 ${4*n} N，箱子停後維持靜止。滑動期間平均速度 ${n} m/s，故位移 ${n*n/2} m。`]);
+
+  advancedSeries('chem',[8,9,10],['質量換算莫耳數','限量試劑與理論產量','百分產率'],
+    n=>[
+      `反應 Mg＋2HCl → MgCl₂＋H₂。Mg 的莫耳質量 24 g/mol；有 ${3*n} mol HCl，氣體收集率為 75%。若要實收 ${n} mol H₂，最低需幾克鎂？請同時確定酸量足夠。`,
+      32*n,'g','先由實收量反推理論產量；同時檢查現有鹽酸可產生的上限。',
+      `理論需 (4/3)×${n} mol H₂，需 (8/3)×${n} mol HCl，小於 ${3*n} mol。鎂與氫氣係數為 1：1，所需鎂質量為 ${32*n} g。`],
+    n=>[
+      '反應為 Mg＋2HCl → MgCl₂＋H₂，鎂的莫耳質量為 24 g/mol。甲的收集率未知，乙的收集率要和甲一樣。乙實收氫氣幾 mol？',
+      1.2*n,'mol','先找甲和乙各自的限量試劑，再把甲的收集率套到乙。',
+      `甲的鎂限制理論量為 ${n} mol，實收是理論量的 80%。乙的鹽酸限制理論量為 ${1.5*n} mol，實收為 ${roundBankAnswer(1.2*n)} mol。`,null,
+      dataTable('兩批反應',['批次','鎂（g）','HCl（mol）','實收氫氣（mol）'],[['甲',24*n,4*n,0.8*n],['乙',48*n,3*n,'未量測']])]);
+
+  advancedSeries('chem',[6,7,35],['質量百分濃度','溶解度與結晶','混合的質量收支'],
+    n=>[
+      `有 ${100*n} g、30% 的甲鹽水及 ${50*n} g、10% 的乙鹽水，兩者都原先全溶。混合後降溫，鹽的溶解度為每 100 g 水 20 g。若要做到恰好不析晶，混合時還須加幾克純水？`,
+      60*n,'g','兩杯的鹽和水分開加總。溶解度對應的是水量，不是鹽水總量。',
+      `合計鹽 ${35*n} g、水 ${115*n} g。要全溶至少需水 ${175*n} g，所以加 ${60*n} g。`],
+    n=>[
+      `兩瓶鹽水混合後充分冷卻，結晶濾出且不含結晶水。兩瓶中甲重 ${100*n} g，濃度 40%；乙重 ${100*n} g，濃度未知。冷卻後溶解度為每 100 g 水 25 g，量得析出 ${25*n} g 鹽。乙原本的質量百分濃度是多少？`,
+      20,'%','令乙原有的鹽量未知。乙的鹽增加時，乙帶進的水就等量變少。',
+      `兩瓶合計重 ${200*n} g。設總鹽量 S，剩餘可溶鹽 S−${25*n}＝(200×${n}−S)÷4，得總鹽量 ${60*n} g。扣甲後乙含鹽 ${20*n} g，濃度 20%。`]);
+
+  advancedSeries('chem',[0,1,44],['體積莫耳濃度','混合稀釋與取樣','化學計量比'],
+    n=>[
+      `把 ${50*n} mL、2 mol/L 的鹽酸加水定容到 ${100*n} mL。先取出 ${20*n} mL，再將剩下的溶液定容到 ${200*n} mL。從最後溶液取 ${50*n} mL 和過量 Mg 反應。依 Mg＋2HCl → MgCl₂＋H₂，得到多少 mol H₂？`,
+      0.01*n,'mol','跟著每次取樣追蹤莫耳數。定容改變濃度；取樣才移走瓶中的溶質。',
+      `第一次定容後共 ${n/10} mol，取走五分之一後剩 ${roundBankAnswer(0.08*n)} mol。再取最後溶液四分之一，取到 ${roundBankAnswer(0.02*n)} mol HCl，氫氣量為其一半。`],
+    n=>[
+      `混合 ${40*n} mL、2 mol/L 與 ${60*n} mL、1 mol/L 兩份鹽酸。加入純水後取 ${50*n} mL 與過量鎂反應，得到 ${roundBankAnswer(0.025*n)} mol H₂。依 Mg＋2HCl → MgCl₂＋H₂，混合時應加了幾 mL 水？假設體積可相加。`,
+      40*n,'mL','由氫氣回推取樣的 HCl 與稀釋後濃度，再用原有莫耳數求定容體積。',
+      `樣品含 ${roundBankAnswer(0.05*n)} mol HCl，濃度為 1 mol/L。混合前合計 ${roundBankAnswer(0.14*n)} mol，因此稀釋後體積 ${140*n} mL。扣除兩份原液體積得加水量。`]);
+
+  advancedSeries('chem',[0,23,57],['稀釋後濃度','溶度積臨界條件','選擇性沉澱'],
+    n=>[
+      `某混合液定容到 ${200*n} mL 後含有溶解的 Cl⁻ ${0.2*n} mmol 和 Br⁻ ${0.4*n} mmol。會加入用量可調、濃度 10 mmol/L 的 Ag⁺ 溶液（其體積包含在定容體積中）。若 AgCl、AgBr 的 Ksp 分別為 4×10⁻⁶、2×10⁻⁶，求可使兩者的初始離子積都至少達 Ksp 的最小添加體積。不考慮沉澱後濃度改變。`,
+      80*n,'mL','分別找兩種鹽的臨界 Ag⁺ 濃度，要同時達標就取較大的臨界值。',
+      `陰離子濃度分別是 0.001、0.002 mol/L。氯化銀需 0.004 mol/L，溴化銀需 0.001 mol/L；取較大值對應 ${80*n} mL。`],
+    n=>[
+      `將 ${n} L、0.004 mol/L 的 Cl⁻ 溶液和 ${n} L、0.002 mol/L 的 Br⁻ 溶液混合。調整溶液中 Ag⁺ 的濃度時，可忽略加入的體積。AgCl 和 AgBr 的 Ksp 分別為 8×10⁻⁶、1×10⁻⁶。只看沉澱前的離子積，為了讓 AgBr 超過臨界但 AgCl 尚未超過，允許的 Ag⁺ 濃度區間寬度是多少 mmol/L？`,
+      3,'mmol/L','先用混合後的陰離子濃度定出每個臨界點，再求兩個臨界值的差。',
+      '混合後 Cl⁻ 為 0.002 mol/L、Br⁻ 為 0.001 mol/L，臨界 Ag⁺ 分別是 4、1 mmol/L。允許區間是大於 1 至多 4 mmol/L，寬度為 3 mmol/L。']);
+
+  advancedSeries('math',[19,17,8],['相似形的對應邊比','三角形面積','比例分配'],
+    n=>[
+      `甲、乙是相似三角形。甲底 ${3*n} cm、高 ${2*n} cm；兩者面積比為 4：9。乙的底沿同一直線分成 1：2 兩段，連分點與對頂點，問靠較長底段的子三角形面積。`,
+      4.5*n*n,'cm²','先用面積比反求長度倍率來還原乙，再用共高三角形的底長比例分面積。',
+      `長度比 2：3，乙的底、高是 ${4.5*n}、${3*n} cm，面積 ${6.75*n*n} cm²。分割後兩塊共用同一個高，較大塊占 2/3。`,null,
+      geometry.similar([3*n+' cm',2*n+' cm','甲'],['','？','乙',true])],
+    n=>[
+      `甲的三角形紙片底 ${4*n} cm、高 ${3*n} cm。乙與甲相似，且乙的底比甲多 ${2*n} cm。要把甲、乙的面積合併，再分給丙丁兩人，丙和丁按 5：8 分配。丁拿到幾平方公分？`,
+      12*n*n,'cm²','找出倍率，再算兩片總面積。分配基準是兩片相加。',
+      `甲面積 ${6*n*n}，乙倍率 3/2、面積 ${13.5*n*n}。丁取合計的 8/13，分到 ${12*n*n} cm²。`,null,
+      geometry.similar([4*n+' cm',3*n+' cm','甲'],['比甲多 '+2*n+' cm','？','乙'])],
+    n=>[
+      `兩塊相似三角形玻璃的對應邊比 2：3，小玻璃的底為 ${4*n} cm、高為 ${3*n} cm。按 5：4 的比例把大玻璃分成兩塊，取較小的一塊。請填取出的面積減原本小玻璃的面積，保留正負號。`,
+      0,'cm²','分割比例作用在大玻璃面積。比較時要用同一種面積單位。',
+      `小玻璃面積 ${6*n*n} cm²。大玻璃面積是其 9/4 倍，取出大玻璃的 4/9，恰好等於小玻璃。`,null,
+      geometry.similar([4*n+' cm',3*n+' cm','小'],['','','大'])]);
+
   function combined(sub,ids,level) {
     const allowed=new Set(ids);
     return combinations[sub].filter(recipe=>(recipe.level || 'hard')===level &&
@@ -19001,7 +19156,12 @@ chem(/混合物的分離|分類、分離與狀態|認識物質/, ['過濾分離�
     const extras=[...new Set(candidates)].filter(s=>!tools.includes(s)).slice(0,optionCount-tools.length);
     return {prompt,answer,unit,hint,solution,starts,data,tools,options:shuffle([...tools,...extras]),source:entry.source};
   }
-  return {pool,build,shuffle,combined};
+  function shuffledRound(entries,lastRecipe) {
+    const deck=shuffle(entries);
+    if(deck.length>1 && deck[deck.length-1].recipe===lastRecipe)deck.unshift(deck.pop());
+    return deck;
+  }
+  return {pool,build,shuffle,combined,shuffledRound};
 })();
 // Numeric values are stored in each quantity's displayed base unit.
 const reasoningTools = (() => {
@@ -19468,14 +19628,14 @@ function createToolPractice() {
   const pane = document.getElementById('tool-practice');
   const mode = document.getElementById('bank-practice-kind');
   let subject='', scope=null, scopeKey='', pools, deck=[], task=null, hintCount=0;
-  let tally, countedTools=false, countedAnswer=false, lastText='', oldScopeLabel='';
+  let tally, countedTools=false, countedAnswer=false, lastText='', oldScopeLabel='', lastRecipe=null;
   function isActive() {return mode.querySelector(':checked').value==='tools';}
   function showText(id,text) {el(id).textContent=text;el(id).hidden=!text;}
   function score() {
     el('score').textContent='首次選對 '+tally.tools+'／'+tally.toolsTried+' 題（無提示 '+tally.solo+' 題）　算對 '+tally.answers+'／'+tally.answersTried+' 題';
   }
   function reset() {
-    deck=[];task=null;lastText='';
+    deck=[];task=null;lastText='';lastRecipe=null;
     tally={tools:0,toolsTried:0,solo:0,answers:0,answersTried:0};
   }
   function next() {
@@ -19483,8 +19643,8 @@ function createToolPractice() {
     const mix=el('mix').value;
     renderPracticeData(el('data'),null);
     if (!deck.length && multiFormulaLevel(level)) {
-      deck=toolPracticeContent.shuffle(toolPracticeContent.combined(subject,
-        scope?.ids || DB[subject].items.map((_,id)=>id),level));
+      const entries=toolPracticeContent.combined(subject,scope?.ids || DB[subject].items.map((_,id)=>id),level);
+      deck=toolPracticeContent.shuffledRound(entries,lastRecipe);
     }
     if (!deck.length && !multiFormulaLevel(level)) {
       // Alternate single-lesson work and combinations so a large bank cannot bury cross-lesson work.
@@ -19510,7 +19670,7 @@ function createToolPractice() {
       task=toolPracticeContent.build(subject,entry);
       if(task.prompt!==lastText) break;
     }
-    lastText=task.prompt;
+    lastText=task.prompt;lastRecipe=entry.recipe;
     renderPracticeData(el('data'),task.data);
     hintCount=0;countedTools=false;countedAnswer=false;
     score();el('prompt').textContent=task.prompt;
@@ -19621,7 +19781,7 @@ const questionBank=(()=>{
    setModes();
    toolPractice.difficultyChanged();
  };
- let subject='', scope=null, deck=[], task, attempted=0, correct=0, last='';
+ let subject='', scope=null, deck=[], task, attempted=0, correct=0, last='', lastRecipe=null;
  let lessonCount=0;
  function shuffle(list){
    const out=list.slice();
@@ -19723,7 +19883,7 @@ const questionBank=(()=>{
    el('mode').replaceChildren(new Option('混合題型',''),...list.map(k=>new Option(labels[k],k)));
    reset();
  }
- function reset(){deck=[];attempted=0;correct=0;last='';next()}
+ function reset(){deck=[];attempted=0;correct=0;last='';lastRecipe=null;next()}
  function nextLesson(){
    const steps=scope.steps;
    if (!deck.length) {
@@ -19793,8 +19953,9 @@ const questionBank=(()=>{
  function nextCombined(){
    const selected=el('card').value;
    if(!deck.length) {
-     deck=shuffle(toolPracticeContent.combined(curSub,pool,difficulty.value)
-       .filter(({recipe})=>selected==='' || recipe.ids.includes(Number(selected))));
+     const entries=toolPracticeContent.combined(curSub,pool,difficulty.value)
+       .filter(({recipe})=>selected==='' || recipe.ids.includes(Number(selected)));
+     deck=toolPracticeContent.shuffledRound(entries,lastRecipe);
    }
    const entry=deck.pop();
    if(!entry){
@@ -19810,7 +19971,7 @@ const questionBank=(()=>{
    const level=difficulty.value==='expert'?'進階挑戰':'挑戰';
    let question=toolPracticeContent.build(curSub,entry);
    for(let count=0;count<8 && question.prompt===last;count++) question=toolPracticeContent.build(curSub,entry);
-   last=question.prompt;
+   last=question.prompt;lastRecipe=entry.recipe;
    task={hint:question.hint,graded:false};
    el('question').textContent=question.prompt;
    el('feedback').replaceChildren();
