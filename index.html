@@ -1676,6 +1676,49 @@ button.further-reading-link:is(:hover, :focus-visible),
     .study-comparison-cell + .study-comparison-cell { border-inline-start:2px solid #d5e1db; padding-inline-start:.55rem; background:#f3f8f5; }
     .study-comparison-page :is(h1,.def-name,.read-head h3,th,td) > .study-comparison-row > .study-comparison-cell + .study-comparison-cell { background:transparent; }
   }
+  .tb-paper.study-comparison-page {
+    --study-compare-columns: minmax(0,1fr) minmax(0,1fr);
+  }
+  .tb-paper.study-comparison-page :is(.usage-guide,.card-terms) {
+    max-inline-size:none; padding-inline:0; border-inline-start:0;
+  }
+  .tb-paper.study-comparison-page .usage-guide {
+    border-radius:.35rem;
+  }
+  .tb-paper.study-comparison-page .usage-body {
+    padding-inline:0;
+  }
+  .tb-paper.study-comparison-page summary:has(> .study-comparison-row) {
+    display:block; list-style:none;
+  }
+  .tb-paper.study-comparison-page summary:has(> .study-comparison-row)::-webkit-details-marker {
+    display:none;
+  }
+  .tb-paper.study-comparison-page summary > .study-comparison-row {
+    position:relative; align-items:start;
+  }
+  .tb-paper.study-comparison-page summary > .study-comparison-row::before {
+    content:"▸"; position:absolute; inset-inline-start:.45rem; inset-block-start:.3em;
+    color:var(--book-accent); line-height:inherit;
+  }
+  .tb-paper.study-comparison-page details[open] > summary > .study-comparison-row::before {
+    transform:rotate(90deg);
+  }
+  .tb-paper.study-comparison-page summary > .study-comparison-row > .study-comparison-cell:first-child {
+    padding-inline-start:1.4rem;
+  }
+  .tb-paper.study-comparison-page .card-terms .term-preview {
+    display:none;
+  }
+  .tb-paper.study-comparison-page .card-terms dl > div {
+    display:block; padding-block:.35rem;
+  }
+  .tb-paper.study-comparison-page .card-terms dt .study-comparison-cell {
+    padding-block:.18rem;
+  }
+  .tb-paper.study-comparison-page .card-terms dd .study-comparison-cell {
+    padding-block:0 .28rem;
+  }
   #study-word-dialog {
     position:fixed;
     inset:0;
@@ -21813,12 +21856,14 @@ END OF TERMS AND CONDITIONS
     }
 
     function readingText(root) {
+      const glossarySummary = root.matches('.tb-paper .card-terms > summary');
       let text = '';
       const math = [];
       function walk(node) {
         if (node.nodeType === Node.TEXT_NODE) {
           text += sourceText(node);
         } else if (node.nodeType === Node.ELEMENT_NODE && !node.matches(skipped)) {
+          if (glossarySummary && node.matches('.term-preview')) return;
           if (node.matches('math,sub,sup')) {
             text += '\uE000' + math.length + '\uE001';
             math.push(node);
