@@ -521,7 +521,7 @@ body:has(> #syllabus-audit:target)>#learning-app,body:has(> #syllabus-audit:targ
 
 .interactive-ready body.show-audit > #learning-app,.interactive-ready body.show-audit > #lesson-pages{display:none!important}
 </style><style>
-#learning-app { overflow-wrap:break-word }
+#learning-app { --study-frame-width:1050px;--study-frame-gutter:1rem;overflow-wrap:break-word }
 #learning-app > header { scroll-margin-top:0 }
 #learning-app header a.nav-btn { display:inline-flex; align-items:center; text-decoration:none }
 #study-switch a { display:inline-flex; align-items:center; text-decoration:none }
@@ -1010,7 +1010,7 @@ math mtext, .equation-line mtext, .equation-inline mtext { font-family: var(--te
 </style><style id="study-layout">
 /* Navigation and task panels share the catalogue's reading width. */
 #learning-app > header {display:block;position:relative;padding:0;background:#172e39;color:white}
-.study-masthead {max-width:1050px;margin:auto;padding:.65rem 1rem;display:grid;grid-template-columns:minmax(max-content,1fr) auto auto auto;align-items:center;gap:.7rem}
+.study-masthead {max-width:var(--study-frame-width);margin:auto;padding:.65rem var(--study-frame-gutter);display:grid;grid-template-columns:minmax(max-content,1fr) auto auto auto;align-items:center;gap:.7rem}
 .study-masthead .logo {font-size:1.16rem;letter-spacing:.02em;white-space:nowrap}
 #learning-app header .nav-tabs {background:#0e2530;border:1px solid #405761;padding:2px;margin:0;border-radius:.65rem}
 #learning-app header .nav-btn {min-height:40px;padding:.4rem .8rem;color:#e1ebee}
@@ -1190,7 +1190,8 @@ math mtext, .equation-line mtext, .equation-inline mtext { font-family: var(--te
 #drawer-body {justify-content:flex-start;gap:.7rem 1.25rem}
 #drawer-body .chip-btn {min-height:40px}
 @media(max-width:850px) {
-  .study-masthead {display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:none;gap:.18rem;padding:.35rem .7rem}
+  #learning-app {--study-frame-gutter:.7rem}
+  .study-masthead {display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:none;gap:.18rem;padding:.35rem var(--study-frame-gutter)}
   .masthead-reading {gap:.25rem}
   .masthead-nav {margin:0;gap:.18rem .4rem}
   #learning-app header .masthead-nav .nav-tabs {flex:1 1 auto;max-width:none;height:auto;margin:0}
@@ -1268,10 +1269,12 @@ body:is(.show-audit,:has(> #syllabus-audit:target)) .masthead-nav {display:none!
   max-width:none;margin:.75rem 0 3rem;padding-inline:clamp(.75rem,1.3vw,1.25rem);
 }
 .tb-read-layout {
-  display:grid;grid-template-columns:clamp(6.5rem,8vw,8rem) minmax(0,1fr);
-  align-items:start;gap:clamp(.65rem,1vw,1rem);
+  --tb-rail-width:clamp(6.5rem,8vw,8rem);
+  --tb-layout-gap:clamp(.65rem,1vw,1rem);
+  display:grid;align-items:start;gap:var(--tb-layout-gap);
+  grid-template-columns:max(var(--tb-rail-width),calc((100% - var(--study-frame-width)) / 2 + var(--study-frame-gutter) - var(--tb-layout-gap))) minmax(0,1fr);
 }
-.tb-rail {position:sticky;top:1rem;max-height:calc(100vh - 2rem);overflow:auto;font-size:.89rem;overflow-wrap:anywhere}
+.tb-rail {position:sticky;top:1rem;width:var(--tb-rail-width);justify-self:end;max-height:calc(100vh - 2rem);overflow:auto;font-size:.89rem;overflow-wrap:anywhere}
 .tb-rail summary {font-weight:700;cursor:pointer;padding:.55rem .2rem;color:var(--book-accent)}
 .tb-rail .tb-sections a {gap:.35rem;padding-inline:.2rem}
 .tb-rail .tb-number {min-width:1.65em}
@@ -1308,7 +1311,7 @@ body:is(.show-audit,:has(> #syllabus-audit:target)) .masthead-nav {display:none!
 @media(max-width:760px) {
  .tb-shell {margin:1rem auto 2rem;padding:0 .75rem}
  .tb-read-layout {grid-template-columns:minmax(0,1fr);gap:.4rem}
- .tb-rail {position:static;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;gap:.65rem;max-height:none;overflow:visible}
+ .tb-rail {position:static;width:auto;justify-self:stretch;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;gap:.65rem;max-height:none;overflow:visible}
  .tb-rail summary {display:list-item;min-height:42px;box-sizing:border-box;align-content:center}
  .tb-rail details[open] .tb-sections {max-height:17rem;overflow:auto}
  .tb-shelf-intro h1 {margin-bottom:.35rem}.tb-jacket {padding:1rem 1rem .75rem 1.3rem}
@@ -1496,7 +1499,9 @@ html:not(.interactive-ready) #problem-workshop:not(:target),html:not(.interactiv
 <style id="contextual-study-help">
 #learning-app #study-switch {
   display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:stretch;
-  width:100%;max-width:none;box-sizing:border-box;gap:0;padding:0;margin:0;
+  width:calc(100% - 2 * var(--study-frame-gutter));
+  max-width:calc(var(--study-frame-width) - 2 * var(--study-frame-gutter));
+  box-sizing:border-box;gap:0;padding:0;margin:0 auto;
 }
 @media(max-width:759px){
   #learning-app #study-switch {grid-template-columns:repeat(6,minmax(0,1fr))}
